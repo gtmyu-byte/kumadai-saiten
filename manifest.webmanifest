@@ -1,0 +1,29 @@
+{
+  "name": "熊大医数学 写真採点",
+  "short_name": "熊大採点",
+  "description": "熊本大学医学部医学科 理系数学 予想問題の採点と記録",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9edf3",
+  "theme_color": "#e9edf3",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

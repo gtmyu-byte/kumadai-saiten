@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>熊大医数学 写真採点</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#e9edf3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1613" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="熊大採点">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root {
+  /* 配置: 机の上に答案用紙を 1 列に重ねる。赤は採点者のペンだけに使う。明るい画面は答案用紙，暗い画面は黒板。 */
+  --desk: #e9edf3;
+  --sheet: #ffffff;
+  --ink: #1f242d;
+  --pencil: #5d6877;
+  --rule: #cdd5e0;
+  --pen: #d42a1e;
+  --act: #1b4db3;
+  --on-act: #ffffff;
+  --tint: #e6edfb;
+  --font-display: "Klee One", "Hiragino Maru Gothic ProN", "YuKyokasho", "Yu Kyokasho", "Hiragino Sans", sans-serif;
+  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #0d1613; --sheet: #15231e; --ink: #e9f0e8; --pencil: #9db2a7; --rule: #2d4339;
+    --pen: #ff9f90; --act: #f2d57a; --on-act: #1a1f14; --tint: #223a30;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #0d1613; --sheet: #15231e; --ink: #e9f0e8; --pencil: #9db2a7; --rule: #2d4339;
+  --pen: #ff9f90; --act: #f2d57a; --on-act: #1a1f14; --tint: #223a30;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.7; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+.top { padding: 6px 2px 2px; }
+.eyebrow { margin: 0; font-size: 12.5px; color: var(--pencil); letter-spacing: 0.04em; }
+h1 { margin: 2px 0 4px; font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1.3; text-wrap: balance; }
+h1 em { font-style: normal; color: var(--pen); }
+.lead { margin: 0; color: var(--pencil); font-size: 14.5px; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; line-height: 1.4; display: flex; align-items: center; gap: 10px; }
+.step { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--ink); font-family: var(--font-body); font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; flex: none; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--act); outline-offset: 2px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.opt { background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 3px; padding: 9px 6px; min-height: 44px; font-weight: 500; line-height: 1.35; text-align: center; }
+.opt small { display: block; font-weight: 400; font-size: 12px; color: var(--pencil); line-height: 1.45; }
+.opt[aria-checked="true"] { border-color: var(--act); background: var(--tint); font-weight: 700; box-shadow: inset 0 -3px 0 var(--act); }
+.qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qgrid .opt { text-align: left; padding: 9px 11px; }
+.pane { display: flex; flex-direction: column; gap: 12px; }
+.probinfo { margin: 0; font-size: 13.5px; color: var(--pencil); font-variant-numeric: tabular-nums; }
+.pick { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; border: 1.5px dashed var(--act); border-radius: 3px; color: var(--act); font-weight: 700; cursor: pointer; padding: 10px; text-align: center; }
+.pick.small { min-height: 46px; font-size: 15px; }
+.pick:focus-within { outline: 3px solid var(--act); outline-offset: 2px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.photos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photos:empty { display: none; }
+.photo { border: 1px solid var(--rule); border-radius: 3px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.photo canvas { width: 100%; height: auto; max-height: 240px; object-fit: contain; background: var(--desk); display: block; }
+.photo .row { display: flex; gap: 6px; }
+.mini { flex: 1; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; min-height: 40px; font-size: 13.5px; padding: 6px 4px; }
+.hint { margin: 0; font-size: 13px; color: var(--pencil); line-height: 1.6; }
+/* ほかの問題の入力 */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.flabel { margin: 0; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tag { font-size: 11.5px; font-weight: 700; padding: 0 6px; border-radius: 2px; border: 1px solid currentColor; line-height: 1.6; }
+.tag.req { color: var(--pen); }
+.tag.any { color: var(--pencil); }
+.sub { border-top: 1px solid var(--rule); padding-top: 12px; }
+input.box, textarea.box { display: block; width: 100%; font: inherit; font-size: 16px; line-height: 1.6; color: var(--ink); background: var(--desk); border: 1px solid var(--rule); border-radius: 3px; padding: 9px 11px; min-height: 46px; }
+textarea.box { min-height: 150px; resize: vertical; }
+input.box::placeholder, textarea.box::placeholder { color: var(--pencil); opacity: 0.8; }
+.row2 { display: grid; grid-template-columns: 6.5em 1fr; gap: 10px; align-items: end; }
+.row2.one { grid-template-columns: 6.5em; }
+.row2 label, .field > label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; min-width: 0; }
+.paste summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-size: 14px; color: var(--act); font-weight: 700; }
+.paste[open] summary { margin-bottom: 6px; }
+/* 採点する */
+.primary { background: var(--act); color: var(--on-act); border: 0; border-radius: 3px; min-height: 52px; font-weight: 700; font-size: 17px; padding: 10px 16px; line-height: 1.4; }
+.primary:disabled { opacity: 0.45; cursor: default; }
+.ghost { background: transparent; border: 1px solid var(--rule); border-radius: 3px; min-height: 44px; padding: 8px 14px; font-size: 14.5px; line-height: 1.4; }
+.ghost.strong { border-color: var(--act); color: var(--act); font-weight: 700; }
+.ghost:disabled { opacity: 0.45; cursor: default; }
+.status { margin: 0; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.status:empty { display: none; }
+.status.err { color: var(--pen); }
+.busy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.busy .status { flex: 1; min-width: 180px; }
+.dots { display: inline-flex; gap: 5px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--act); animation: blink 1.2s infinite ease-in-out; }
+.dots i:nth-child(2) { animation-delay: 0.2s; } .dots i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+/* ---- 採点結果: ここだけ赤ペン ---- */
+.result { gap: 14px; }
+.stamprow { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.stamp { position: relative; display: inline-flex; align-items: baseline; gap: 4px; color: var(--pen); font-family: var(--font-display); font-weight: 600; transform: rotate(-3deg); transform-origin: left bottom; padding: 0 6px 12px; font-variant-numeric: tabular-nums; }
+.stamp .num { font-size: 68px; line-height: 1; }
+.stamp .den { font-size: 24px; }
+.stamp svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 14px; overflow: visible; }
+.stamp path, .mark path { fill: none; stroke: var(--pen); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stamp path { vector-effect: non-scaling-stroke; }
+.which { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--pencil); text-align: right; flex: 1; min-width: 120px; text-wrap: balance; }
+.which b { display: block; font-weight: 700; color: var(--ink); font-size: 14.5px; }
+.parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.part { display: grid; grid-template-columns: 40px 1fr; gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.mark { width: 36px; height: 36px; grid-row: span 3; }
+.phead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.plabel { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.pscore { color: var(--pen); font-family: var(--font-display); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pscore small { font-size: 13.5px; color: var(--pencil); font-family: var(--font-body); font-weight: 400; }
+.bar { height: 5px; background: var(--desk); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--pen); border-radius: 3px; }
+.note { margin: 4px 0 0; font-size: 14.5px; line-height: 1.75; overflow-wrap: anywhere; }
+.note b { font-weight: 700; margin-right: 6px; font-size: 12.5px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 2px; white-space: nowrap; }
+.note.lost b { color: var(--pen); }
+.note.good b { color: var(--pencil); }
+.block { border-top: 1px solid var(--rule); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.block h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--pencil); letter-spacing: 0.04em; }
+.block p, .block li { margin: 0; font-size: 14.5px; line-height: 1.75; overflow-wrap: anywhere; }
+.block ul { margin: 0; padding-left: 1.2em; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions .ghost { flex: 1 1 auto; }
+.readbox { border-top: 1px solid var(--rule); padding-top: 4px; }
+.readbox summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: var(--act); }
+.readbox[open] summary { margin-bottom: 4px; }
+.readbox .lbl { display: block; margin: 10px 0 0; font-size: 13px; font-weight: 700; color: var(--pencil); }
+.readbox textarea { margin: 6px 0 10px; min-height: 280px; }
+.readbox #keyread { min-height: 180px; }
+.readbox .ghost { width: 100%; }
+.draw path { stroke-dasharray: 400; stroke-dashoffset: 400; animation: draw 0.7s ease-out forwards; }
+.part:nth-child(2) .draw path { animation-delay: 0.15s; }
+.part:nth-child(3) .draw path { animation-delay: 0.3s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .draw path { animation: none; stroke-dashoffset: 0; }
+  .dots i { animation: none; opacity: 0.8; }
+}
+/* ---- 記録 ---- */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14.5px; }
+th, td { border: 1px solid var(--rule); padding: 0; text-align: center; }
+th { font-weight: 500; font-size: 12.5px; color: var(--pencil); padding: 6px 4px; white-space: nowrap; }
+td button { width: 100%; min-height: 44px; background: transparent; border: 0; padding: 4px 2px; font-variant-numeric: tabular-nums; }
+td button b, td.sum b, .clog b { color: var(--pen); font-family: var(--font-display); font-size: 17px; }
+td.sum { font-weight: 500; padding: 4px; font-size: 12.5px; white-space: nowrap; }
+.clogwrap h3 { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--pencil); }
+.clog { list-style: none; margin: 0; padding: 0; }
+.clog li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.clog .cname { overflow-wrap: anywhere; }
+.clog .cdate { grid-column: 1 / -1; font-size: 12px; color: var(--pencil); }
+.rowend { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rowend .hint { flex: 1; min-width: 200px; }
+.foot { font-size: 12.5px; color: var(--pencil); line-height: 1.7; padding: 0 2px; }
+.foot p { margin: 0 0 6px; }
+[hidden] { display: none !important; }
+@media (max-width: 380px) {
+  h1 { font-size: 26px; }
+  .stamp .num { font-size: 58px; }
+}
+
+/* ---- GitHub 版 ---- */
+html.lock, html.lock body { overflow: hidden; }
+.how { display: flex; flex-direction: column; gap: 6px; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tools .ghost { padding: 8px 4px; font-size: 14px; }
+.linkbtn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; text-align: center; }
+.flow { margin: 0; padding: 0; list-style: none; counter-reset: flow; display: flex; flex-direction: column; gap: 16px; }
+.flow > li { counter-increment: flow; display: flex; flex-direction: column; gap: 10px; }
+.flow > li + li { border-top: 1px solid var(--rule); padding-top: 14px; }
+.fhead { margin: 0; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.fhead::before { content: counter(flow); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--act); color: var(--on-act); font-size: 13px; flex: none; }
+.flow textarea.box { min-height: 130px; }
+#reqtext { min-height: 220px; }
+.sparts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.spart { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.spart:first-child { border-top: 0; padding-top: 2px; }
+.shead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.shead small { color: var(--pencil); font-size: 13px; }
+.srub { margin: 0; font-size: 13.5px; color: var(--pencil); line-height: 1.6; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper button { width: 48px; min-height: 48px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 3px; font-size: 22px; font-weight: 700; line-height: 1; }
+.stepper input { width: 4.2em; min-height: 48px; text-align: center; font: inherit; font-family: var(--font-display); font-weight: 600; font-size: 24px; color: var(--pen); background: var(--desk); border: 1px solid var(--rule); border-radius: 3px; padding: 2px 4px; font-variant-numeric: tabular-nums; }
+.stepper .full { width: auto; padding: 0 12px; font-size: 14px; font-weight: 500; }
+.stepper .of { color: var(--pencil); font-size: 14px; }
+.stotal { margin: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; color: var(--pencil); font-size: 14px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.stotal b { color: var(--pen); font-family: var(--font-display); font-weight: 600; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.m { font-family: "Times New Roman", "Hiragino Mincho ProN", serif; font-size: 1.05em; white-space: nowrap; }
+.m i { font-style: italic; }
+.vec { position: relative; display: inline-block; padding-top: 0.25em; }
+.vec::before { content: "→"; position: absolute; top: -0.55em; left: 0; right: 0; text-align: center; font-size: 0.75em; font-style: normal; }
+.update { position: sticky; top: 8px; z-index: 20; background: var(--act); color: var(--on-act); border-radius: 3px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
+.update p { margin: 0; font-weight: 700; }
+.update ul { margin: 0; padding-left: 1.2em; font-size: 14px; }
+.update button { background: var(--on-act); color: var(--act); border: 0; border-radius: 3px; min-height: 46px; font-weight: 700; font-size: 16px; }
+.appstate { margin: 0; font-size: 14.5px; display: flex; gap: 8px; align-items: flex-start; }
+.appstate::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--pencil); margin-top: 0.55em; flex: none; }
+.appstate.ok::before { background: #2f8f4e; }
+.appstate.err { color: var(--pen); }
+.appstate.err::before { background: var(--pen); }
+.pdfs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pdfs .ghost { padding: 8px 4px; }
+/* PDF を見る */
+.viewer { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #40454d; }
+.vbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--sheet); border-bottom: 1px solid var(--rule); }
+.vbtn { min-height: 44px; min-width: 44px; padding: 6px 10px; background: transparent; border: 1px solid var(--rule); border-radius: 3px; font-size: 15px; line-height: 1.2; flex: none; }
+.vbtn.zoom { font-size: 20px; font-weight: 700; padding: 6px 0; }
+.vbar select { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; color: var(--ink); background: var(--desk); border: 1px solid var(--rule); border-radius: 3px; padding: 4px 8px; }
+.vscroll { position: relative; flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior: contain; }
+.vpages { margin: 0 auto; will-change: transform; }
+.vp { position: relative; margin: 0 auto; background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.vp canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vbadge { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20, 22, 26, 0.72); color: #ffffff; border-radius: 14px; padding: 3px 12px; font-size: 13px; font-variant-numeric: tabular-nums; pointer-events: none; }
+.vstatus { position: absolute; left: 16px; right: 16px; top: 40%; margin: 0; text-align: center; color: #ffffff; font-size: 15px; }
+.vstatus.err { color: #ffd2cc; }
+.vwrap { position: relative; flex: 1; display: flex; min-height: 0; }
+@media (max-width: 380px) { .vbtn { padding: 6px 7px; } }
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="update" id="update" hidden role="status" aria-live="polite">
+    <p id="updtext">新しい版があります</p>
+    <ul id="updnotes" hidden></ul>
+    <button id="updgo" type="button">更新する</button>
+  </div>
+  <header class="top">
+    <p class="eyebrow">熊本大学 医学部医学科 理系数学 予想問題 ／ ほかの問題も記録</p>
+    <h1>答案に，<em>赤ペン</em>を入れる</h1>
+    <p class="lead">解答・解説を見ながら自分で採点して，点数を記録できます（オフラインでも使えます）。写真で採点したいときは，依頼文を作って Claude に渡します。</p>
+  </header>
+
+  <div class="how">
+    <p class="eyebrow" id="h-how">採点のしかた</p>
+    <div class="seg" id="method" role="radiogroup" aria-labelledby="h-how"></div>
+  </div>
+
+  <section class="sheet" aria-labelledby="h-prob">
+    <h2 id="h-prob"><span class="step">1</span>問題を選ぶ</h2>
+    <div class="seg" id="mode" role="radiogroup" aria-label="どの問題を採点するか"></div>
+
+    <div class="pane" id="setpane">
+      <div class="seg" id="kai" role="radiogroup" aria-label="どの回か"></div>
+      <div class="qgrid" id="qs" role="radiogroup" aria-label="どの大問か"></div>
+      <p class="probinfo" id="probinfo"></p>
+      <div class="tools">
+        <button class="ghost" id="seeprob" type="button">問題を見る</button>
+        <button class="ghost" id="seesol" type="button">解答・解説</button>
+        <button class="ghost" id="seesheet" type="button">解答用紙</button>
+      </div>
+    </div>
+
+    <div class="pane" id="custompane" hidden>
+      <div class="pane" id="customsrc">
+        <div class="field">
+          <h3 class="flabel">解答（模範解答・解答例）<span class="tag req" id="keytag">必須</span></h3>
+          <label class="pick small" for="keyfile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span id="keylabel">解答の写真を選ぶ</span>
+            <input class="vh" id="keyfile" type="file" accept="image/*" multiple>
+          </label>
+          <ul class="photos" id="keyphotos"></ul>
+          <details class="paste" id="keypaste">
+            <summary>文章で入れる（答えだけでもよい）</summary>
+            <textarea class="box" id="keytext" spellcheck="false" placeholder="例：(1) 5/9，11/27　(2) q_n = (2^(n+2) + (−1)^(n+1))/3^(n+1)　(3) 1/2"></textarea>
+          </details>
+        </div>
+        <div class="field sub">
+          <h3 class="flabel">問題文<span class="tag any">なくてもよい</span></h3>
+          <label class="pick small" for="probfile">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span id="problabel">問題の写真を選ぶ</span>
+            <input class="vh" id="probfile" type="file" accept="image/*" multiple>
+          </label>
+          <ul class="photos" id="probphotos"></ul>
+          <details class="paste">
+            <summary>文章で入れる</summary>
+            <textarea class="box" id="probtext" spellcheck="false" placeholder="問題文を貼り付ける"></textarea>
+          </details>
+        </div>
+      </div>
+      <div class="field sub" id="customname">
+        <div class="row2" id="fullrow">
+          <label for="full">満点<input class="box" id="full" type="number" inputmode="numeric" min="1" max="1000" value="50"></label>
+          <label for="memo" id="memolabel">配点のメモ（なくてもよい）<input class="box" id="memo" type="text" placeholder="例：(1)15 (2)15 (3)20"></label>
+        </div>
+        <label for="cname">名前（記録用・なくてもよい）<input class="box" id="cname" type="text" placeholder="例：2024 熊大 第1問"></label>
+        <p class="hint" id="memohint">配点のメモがないときは，解答に書かれた配点か，小問の重さで Claude が配点を決めます。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-photo" aria-labelledby="h-photo">
+    <h2 id="h-photo"><span class="step">2</span><span id="phototitle">答案の写真を選ぶ</span></h2>
+    <label class="pick" for="file">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span id="picklabel">写真を選ぶ・撮影する</span>
+      <input class="vh" id="file" type="file" accept="image/*" multiple>
+    </label>
+    <ul class="photos" id="photos"></ul>
+    <p class="hint" id="photohint"></p>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-grade">
+    <h2 id="h-grade"><span class="step" id="gradestep">3</span><span id="gradetitle">採点する</span></h2>
+    <div class="pane" id="chatpane" hidden>
+      <ol class="flow">
+        <li>
+          <p class="fhead">依頼文を Claude に渡す</p>
+          <button class="primary" id="share" type="button" hidden>写真と依頼文を送る</button>
+          <div class="actions">
+            <button class="ghost strong" id="copyreq" type="button">依頼文をコピー</button>
+            <a class="ghost linkbtn" id="openclaude" href="https://claude.ai/new" target="_blank" rel="noopener">Claude を開く</a>
+          </div>
+          <p class="hint" id="chathint"></p>
+          <details class="paste" id="reqbox">
+            <summary>依頼文を見る</summary>
+            <textarea class="box" id="reqtext" readonly spellcheck="false" aria-label="依頼文"></textarea>
+          </details>
+        </li>
+        <li>
+          <p class="fhead">Claude の返事を貼り付ける</p>
+          <textarea class="box" id="pastebox" spellcheck="false" autocapitalize="off" placeholder="Claude の返事をまるごとコピーして，ここに貼り付けます" aria-label="Claude の返事"></textarea>
+          <button class="ghost strong" id="readpaste" type="button">貼り付けた結果を記録する</button>
+        </li>
+      </ol>
+      <p class="status" id="cstatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="pane" id="selfpane" hidden>
+      <p class="hint" id="selfhint"></p>
+      <ul class="sparts" id="sparts"></ul>
+      <p class="stotal">合計 <b id="stotal">0</b><span id="sfull">/ 50</span></p>
+      <div class="actions">
+        <button class="ghost" id="selfsol" type="button">解答・解説を見る</button>
+      </div>
+      <button class="primary" id="ssave" type="button">この点数で記録する</button>
+      <p class="status" id="sstatus" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="sheet result" id="result" hidden aria-labelledby="h-result">
+    <h2 id="h-result">採点結果</h2>
+    <div class="stamprow">
+      <div class="stamp" id="stamp"><span class="num" id="total">0</span><span class="den" id="den">/50</span>
+        <svg viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 4 C 30 2, 70 6, 98 3"/><path d="M4 10 C 34 8, 66 12, 97 9"/></svg>
+      </div>
+      <p class="which" id="which"></p>
+    </div>
+    <p class="status err" id="mismatch" hidden></p>
+    <p class="hint" id="tiernote" hidden></p>
+    <ul class="parts" id="parts"></ul>
+    <div class="block" id="changebox" hidden><h3>見直しで変えたところ</h3><ul id="changes"></ul></div>
+    <div class="block" id="unreadbox" hidden><h3>読み取れなかったところ</h3><ul id="unread"></ul></div>
+    <div class="block" id="sumbox"><h3>講評</h3><p id="summary"></p></div>
+    <div class="block" id="nextbox"><h3>次にやること</h3><p id="next"></p></div>
+    <div class="actions">
+      <button class="ghost strong" id="nextq" type="button"></button>
+      <button class="ghost" id="copy" type="button">結果をコピー</button>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-log">
+    <h2 id="h-log">これまでの点数</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col"><span class="vh">回</span></th><th scope="col">第1問</th><th scope="col">第2問</th><th scope="col">第3問</th><th scope="col">第4問</th><th scope="col">合計</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+    <div class="clogwrap" id="clogwrap" hidden>
+      <h3>ほかの問題</h3>
+      <ul class="clog" id="clog"></ul>
+    </div>
+    <div class="rowend">
+      <p class="hint" id="loghint">表のマスを押すと，その問題を選べます。点数はこの端末のブラウザにだけ残ります。</p>
+      <button class="ghost" id="clear" type="button">記録を消す</button>
+    </div>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-app">
+    <h2 id="h-app">このアプリ</h2>
+    <p class="appstate" id="appstate" role="status" aria-live="polite">確かめています</p>
+    <p class="hint" id="installhint" hidden>Safari の共有ボタンから「ホーム画面に追加」すると，アプリとして開けます。オフラインで使うときも，ホーム画面のアイコンから開いてください。</p>
+    <div class="actions"><button class="ghost" id="checkupd" type="button">更新を確認する</button></div>
+    <h3 class="flabel">冊子（PDF）</h3>
+    <div class="pdfs" id="pdfs"></div>
+    <p class="hint">PDF の画面の「共有」から，Goodnotes に送ったり，印刷したりできます。</p>
+  </section>
+
+  <footer class="foot">
+    <p>依頼文には，問題・模範解答・配点の目安と採点の方針が入ります。Claude に送った写真と文章は，あなたの Claude のチャットに残り，あなたの利用枠を使います。Claude の採点は目安なので，解答・解説とも照らし合わせてください。</p>
+    <p>予想問題の配点は，冊子の「配点の目安」に合わせた独自のものです。点数の記録は，この端末のこのアプリの中にだけ残ります。</p>
+    <p id="ver"></p>
+    <p>熊本大学が出したものではない，非公式の予想問題のためのページです。</p>
+  </footer>
+</main>
+
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="PDF">
+  <div class="vbar">
+    <button class="vbtn" id="vclose" type="button">閉じる</button>
+    <select id="vjump" aria-label="移動する場所"></select>
+    <button class="vbtn zoom" id="vout" type="button" aria-label="縮小">−</button>
+    <button class="vbtn zoom" id="vin" type="button" aria-label="拡大">＋</button>
+    <button class="vbtn" id="vshare" type="button">共有</button>
+  </div>
+  <div class="vwrap">
+    <div class="vscroll" id="vscroll"><div class="vpages" id="vpages"></div></div>
+    <p class="vbadge" id="vbadge" hidden></p>
+    <p class="vstatus" id="vstatus" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<script type="application/json" id="exam-data">[{"kai":1,"q":1,"field":"確率 × 数列 × 極限（数学A・B・Ⅲ）","level":"標準","max":[15,15,20],"problem":"$1$ 個のさいころを繰り返し投げ，$3$ 以上の目が $2$ 回続けて出たら，その時点で終了する。$n$ を自然数とし，$n$ 回目を投げ終えた時点でまだ終了していない確率，すなわち $1$ 回目から $n$ 回目までの間に $3$ 以上の目が $2$ 回続くことがない確率を $q_n$ とする。たとえば $q_1=1$ である。以下の問いに答えよ。\n\n（問1） $q_2$，$q_3$ を求めよ。また，すべての自然数 $n$ に対して\n\\[ q_{n+2}=\\frac13\\,q_{n+1}+\\frac29\\,q_n \\]\nが成り立つことを示せ。\n\n（問2） $q_n$ を $n$ の式で表せ。\n\n（問3） $n$ 回目を投げ終えた時点でまだ終了していないという条件のもとで，$n$ 回目に出た目が $3$ 以上である条件付き確率を $r_n$ とする。極限値 $\\lim_{n\\to\\infty}r_n$ を求めよ。","solution":"さいころを $1$ 回投げて $3$ 以上の目が出ることを S，$2$ 以下の目が出ることを F で表す。S の確率は $\\frac23$，F の確率は $\\frac13$ である。「$n$ 回目を投げ終えた時点でまだ終了していない」とは，「$1$ 回目から $n$ 回目までの S，F の並びに，S が $2$ つ続く箇所がない」ということである。\n\n■（問1）の解答\n\n$q_2$ は，$1$ 回目と $2$ 回目がともに S になる場合を除いた確率だから\n\\[ q_2=1-\\Bigl(\\frac23\\Bigr)^{2}=\\frac59 ……（答） \\]\n$3$ 回の並びのうち S が続かないものは，FFF，SFF，FSF，FFS，SFS の $5$ 通りだから\n\\[ q_3=\\Bigl(\\frac13\\Bigr)^{3}+3\\cdot\\frac23\\Bigl(\\frac13\\Bigr)^{2}+\\Bigl(\\frac23\\Bigr)^{2}\\cdot\\frac13=\\frac{1+6+4}{27}=\\frac{11}{27} ……（答） \\]\n\n次に漸化式を示す。$(n+2)$ 回目を投げ終えた時点でまだ終了していないのは，次の (i)，(ii) のどちらかの場合であり，この $2$ つは同時には起こらない。\n\n(i) $(n+2)$ 回目が F の場合。$(n+1)$ 回目を投げ終えた時点で終了していなければよいから，その確率は $q_{n+1}\\cdot\\frac13$ である。\n(ii) $(n+2)$ 回目が S の場合。$(n+1)$ 回目は F でなければならない。さらに $n$ 回目を投げ終えた時点で終了していなければ，$(n+1)$ 回目が F だから S が続く箇所は新たにできない。その確率は $q_n\\cdot\\frac13\\cdot\\frac23$ である。\n\nしたがって，すべての自然数 $n$ に対して\n\\[ q_{n+2}=\\frac13\\,q_{n+1}+\\frac29\\,q_n \\]\nが成り立つ。（証明終）\n\n■（問2）の解答\n\n$t^2=\\frac13t+\\frac29$ すなわち $(3t-2)(3t+1)=0$ の解は $t=\\frac23,\\ -\\frac13$ である。これを用いると，（問1）の漸化式は次の $2$ 通りに変形できる。\n\\begin{align*}\nq_{n+2}-\\frac23\\,q_{n+1}&=-\\frac13\\Bigl(q_{n+1}-\\frac23\\,q_n\\Bigr), \\\\\nq_{n+2}+\\frac13\\,q_{n+1}&=\\frac23\\Bigl(q_{n+1}+\\frac13\\,q_n\\Bigr).\n\\end{align*}\n$q_1=1$，$q_2=\\frac59$ より $q_2-\\frac23q_1=-\\frac19$，$q_2+\\frac13q_1=\\frac89$ だから\n\\begin{align*}\nq_{n+1}-\\frac23\\,q_n&=-\\frac19\\Bigl(-\\frac13\\Bigr)^{n-1}=-\\Bigl(-\\frac13\\Bigr)^{n+1}, \\\\\nq_{n+1}+\\frac13\\,q_n&=\\frac89\\Bigl(\\frac23\\Bigr)^{n-1}=2\\Bigl(\\frac23\\Bigr)^{n+1}.\n\\end{align*}\n下の式から上の式を引いて\n\\[ q_n=2\\Bigl(\\frac23\\Bigr)^{n+1}+\\Bigl(-\\frac13\\Bigr)^{n+1}=\\frac{2^{\\,n+2}+(-1)^{n+1}}{3^{\\,n+1}} ……（答） \\]\n（$n=1,2,3$ を代入すると $1$，$\\frac59$，$\\frac{11}{27}$ となり，（問1）と合う。）\n\n■（問3）の解答\n\n$n\\geqq 3$ とする。「$n$ 回目を投げ終えた時点でまだ終了していない」という事象を $A_n$，「$n$ 回目が S である」という事象を $B_n$ とすると，$P(A_n)=q_n$ であり\n\\[ r_n=\\frac{P(A_n\\cap B_n)}{P(A_n)}=\\frac{P(A_n\\cap B_n)}{q_n} \\]\nである。$A_n\\cap B_n$ が起こるのは，$n$ 回目が S，$(n-1)$ 回目が F で，しかも $(n-2)$ 回目を投げ終えた時点で終了していないときに限るから\n\\[ P(A_n\\cap B_n)=q_{n-2}\\cdot\\frac13\\cdot\\frac23=\\frac29\\,q_{n-2}. \\]\n（問2）の結果を代入して\n\\[ r_n=\\frac29\\cdot\\frac{q_{n-2}}{q_n}\n=\\frac29\\cdot\\frac{2^{\\,n}+(-1)^{n-1}}{3^{\\,n-1}}\\cdot\\frac{3^{\\,n+1}}{2^{\\,n+2}+(-1)^{n+1}}\n=\\frac{2\\bigl\\{2^{\\,n}-(-1)^{n}\\bigr\\}}{2^{\\,n+2}-(-1)^{n}}\n=\\frac{2\\Bigl\\{1-\\bigl(-\\frac12\\bigr)^{n}\\Bigr\\}}{4-\\bigl(-\\frac12\\bigr)^{n}}. \\]\n$\\lim_{n\\to\\infty}\\Bigl(-\\frac12\\Bigr)^{n}=0$ だから\n\\[ \\lim_{n\\to\\infty}r_n=\\frac{2}{4}=\\frac12 ……（答） \\]\n\n■ポイント\n\n・ 「ある並びが出たら終了」という設定では，最後の $1$〜$2$ 回の結果で場合分けすると漸化式が立つ。\n・ 隣接 $3$ 項間の漸化式は，$2$ 次方程式の $2$ つの解を使って等比数列を $2$ つ作る。一般項を出したら，小さい $n$ で必ず検算する。\n・ （問3）は，条件付き確率の分子を $q_{n-2}$ で表せるかどうかが分かれ目になる。実際の値は\n\\[ r_1=\\frac23, r_2=\\frac25, r_3=\\frac6{11}, r_4=\\frac{10}{21}, r_5=\\frac{22}{43},\\ \\cdots \\]\nと，$\\frac12$ をはさんで上下しながら近づく。終了せずに長く続いているとき，直前の目が $3$ 以上かどうかはほぼ半々になる，という意味である。\n\n■よくある失点\n\n・ （問1）の (ii) で，$(n+1)$ 回目が F に決まることを落とし，$q_{n+1}\\cdot\\frac23$ を足してしまう。\n・ （問3）の分子を $q_n\\cdot\\frac23$ としてしまう。「まだ終了していない」ことと「$n$ 回目が S である」ことは独立ではない。\n・ 一般項の $(-1)^{n+1}$ の符号を誤る。$n=1,\\,2$ を代入すればすぐに気づける。","rubric":"（問1）$15$ 点（$q_2$，$q_3$ 各 $3$ 点，漸化式の証明 $9$ 点）／（問2）$15$ 点／（問3）$20$ 点（分子を $q_{n-2}$ で表す $10$ 点，極限 $10$ 点）"},{"kai":1,"q":2,"field":"複素数平面 × 2 次曲線（数学C・Ⅱ）","level":"標準〜やや難","max":[12,16,22],"problem":"$a$，$b$ を正の実数とする。複素数 $z$ に対して $w=z^2$ とおく。複素数平面上で，点 $z$ が点 $a$ を通り虚軸に平行な直線上を動くとき点 $w$ が描く曲線を $C_1$ とし，点 $z$ が点 $bi$ を通り実軸に平行な直線上を動くとき点 $w$ が描く曲線を $C_2$ とする。ただし，$i$ は虚数単位であり，複素数平面上の点 $x+yi$（$x$，$y$ は実数）を座標平面上の点 $(x,\\,y)$ と同じものとみなす。以下の問いに答えよ。\n\n（問1） $C_1$，$C_2$ の方程式を，それぞれ $x$，$y$ を用いて表せ。\n\n（問2） $C_1$ と $C_2$ の共有点の座標をすべて求めよ。また，どの共有点においても，$C_1$ の接線と $C_2$ の接線は垂直であることを示せ。\n\n（問3） 点 $z$ が $4$ 点 $0$，$1$，$1+i$，$i$ を頂点とする正方形の周および内部を動くとき，点 $w$ が動く範囲を図示し，その面積を求めよ。","solution":"■（問1）の解答\n\n点 $z$ が点 $a$ を通り虚軸に平行な直線上を動くとき，$z=a+ti$（$t$ は実数全体を動く）と表せる。このとき $w=(a+ti)^2=(a^2-t^2)+2at\\,i$ だから，$x=a^2-t^2$，$y=2at$ である。$a>0$ より $t=\\frac{y}{2a}$ で，$t$ が実数全体を動くとき $y$ も実数全体を動く。$t$ を消去して\n\\[ C_1:\\ x=a^2-\\frac{y^2}{4a^2} \\text{すなわち} y^2=-4a^2\\,(x-a^2) ……（答） \\]\n同様に，点 $z$ が点 $bi$ を通り実軸に平行な直線上を動くとき，$z=t+bi$（$t$ は実数全体を動く）と表せて，$w=(t^2-b^2)+2bt\\,i$ より $x=t^2-b^2$，$y=2bt$ である。$t=\\frac{y}{2b}$ を代入して\n\\[ C_2:\\ x=\\frac{y^2}{4b^2}-b^2 \\text{すなわち} y^2=4b^2\\,(x+b^2) ……（答） \\]\n\n■（問2）の解答\n\n$C_1$，$C_2$ の方程式から $y^2$ を消去すると\n\\[ -4a^2(x-a^2)=4b^2(x+b^2), (a^2+b^2)\\,x=a^4-b^4=(a^2+b^2)(a^2-b^2). \\]\n$a^2+b^2>0$ だから $x=a^2-b^2$。このとき $y^2=4a^2b^2$ より $y=\\pm 2ab$。よって共有点は\n\\[ (a^2-b^2,\\ 2ab), (a^2-b^2,\\ -2ab) ……（答） \\]\n\n共有点では $y=\\pm2ab\\neq0$ である。$C_1$ の方程式 $y^2=-4a^2(x-a^2)$ の両辺を $x$ で微分すると $2y\\,\\frac{dy}{dx}=-4a^2$ だから，$C_1$ の接線の傾きは $-\\frac{2a^2}{y}$ である。同様に，$C_2$ の接線の傾きは $\\frac{2b^2}{y}$ である。どちらの共有点でも $y^2=4a^2b^2$ だから，傾きの積は\n\\[ \\Bigl(-\\frac{2a^2}{y}\\Bigr)\\cdot\\frac{2b^2}{y}=-\\frac{4a^2b^2}{y^2}=-1. \\]\nしたがって，どの共有点においても $C_1$ の接線と $C_2$ の接線は垂直である。（証明終）\n\n■（問3）の解答\n\n$z=p+qi$（$p$，$q$ は実数）とおく。点 $z$ が正方形の周および内部にあることは，$0\\leqq p\\leqq1$ かつ $0\\leqq q\\leqq1$ と同じである。また，$w=x+yi$ とすると，$w=z^2$ は\n\\[ x=p^2-q^2, y=2pq \\cdots\\cdots\\ \\text{①} \\]\nと同じである。点 $(x,\\,y)$ が求める範囲に属するための条件は，「① を満たす実数 $p$，$q$ で $0\\leqq p\\leqq1$，$0\\leqq q\\leqq1$ であるものが存在する」ことである。\n\n［必要であること］ そのような $p$，$q$ が存在するとする。まず $y=2pq\\geqq0$ である。また $|w|=|z|^2$ だから，$r=\\sqrt{x^2+y^2}$ とおくと $p^2+q^2=r$ であり，① の第 $1$ 式と合わせて\n\\[ p^2=\\frac{r+x}{2}, q^2=\\frac{r-x}{2} \\]\nとなる。$p^2\\leqq1$ より $r\\leqq 2-x$。両辺は $0$ 以上だから $2$ 乗して $x^2+y^2\\leqq(2-x)^2$，すなわち $y^2\\leqq4(1-x)$ を得る。同様に，$q^2\\leqq1$ より $r\\leqq2+x$ で，$y^2\\leqq4(1+x)$ を得る。以上から\n\\[ y\\geqq0, y^2\\leqq4(1-x), y^2\\leqq4(1+x) \\cdots\\cdots\\ \\text{②} \\]\n\n［十分であること］ 逆に，$(x,\\,y)$ が ② を満たすとする。$r=\\sqrt{x^2+y^2}$ とおくと $r\\geqq|x|$ だから，$p=\\sqrt{\\frac{r+x}{2}}$，$q=\\sqrt{\\frac{r-x}{2}}$ は $0$ 以上の実数である。このとき $p^2-q^2=x$ であり，$(2pq)^2=r^2-x^2=y^2$ と $pq\\geqq0$，$y\\geqq0$ より $2pq=y$ となるから，① が成り立つ。さらに，② の $y^2\\leqq4(1-x)$ から $x\\leqq1$ なので $2-x>0$ であり，$x^2+y^2\\leqq(2-x)^2$ から $r\\leqq2-x$，すなわち $p^2\\leqq1$ が従う。同様に $q^2\\leqq1$ である。よって $0\\leqq p\\leqq1$，$0\\leqq q\\leqq1$ である。\n\n以上より，求める範囲は ② で表される。② は「$0\\leqq y\\leqq2$ かつ $\\frac{y^2}{4}-1\\leqq x\\leqq1-\\frac{y^2}{4}$」と書けるから，$a=b=1$ のときの $C_1:\\ x=1-\\frac{y^2}{4}$，$C_2:\\ x=\\frac{y^2}{4}-1$ と実軸で囲まれた，下の右図の影の部分（境界を含む）である。\n\n（図は省略）\n\n面積を $S$ とすると，$y$ について積分して\n\\[ S=\\int_0^2\\Bigl\\{\\Bigl(1-\\frac{y^2}{4}\\Bigr)-\\Bigl(\\frac{y^2}{4}-1\\Bigr)\\Bigr\\}dy\n=\\int_0^2\\Bigl(2-\\frac{y^2}{2}\\Bigr)dy=\\Bigl[\\,2y-\\frac{y^3}{6}\\,\\Bigr]_0^2=4-\\frac43=\\frac83 ……（答） \\]\n\n■ポイント\n\n・ 軌跡は，媒介変数で表してから消去する。$t$ の動く範囲から $y$ の動く範囲も確かめる。\n・ （問3）は，「$w$ が範囲に属する」を「$z^2=w$ となる $z$ が正方形の中に存在する」と言い換える。$|w|=|z|^2$ を使うと $p^2$，$q^2$ が $x$，$y$ で表せて，条件が不等式になる。\n・ 補足：$C_1$，$C_2$ はどちらも原点を焦点とする放物線で，垂直に交わることは $a$，$b$ の値によらない。\n\n■よくある失点\n\n・ （問3）で，正方形の $4$ 辺の像だけを求めて「囲まれた部分」と結論する。内部の点の像がその中をすべて埋める根拠がない。必要条件 ② のあと，逆（十分性）も書く。\n・ 面積を $x$ について積分しようとして，根号の計算で手間取る。$y$ について積分すれば $2$ 次式の積分で済む。","rubric":"（問1）$12$ 点（$C_1$，$C_2$ 各 $6$ 点）／（問2）$16$ 点（共有点 $6$ 点，垂直の証明 $10$ 点）／（問3）$22$ 点（範囲の決定 $12$ 点，図示 $4$ 点，面積 $6$ 点）"},{"kai":1,"q":3,"field":"整数（数学A）","level":"やや難","max":[14,16,20],"problem":"以下の問いに答えよ。\n\n（問1） $2^p-3^q=1$ を満たす自然数の組 $(p,\\,q)$ をすべて求めよ。\n\n（問2） 自然数 $m$，$n$，$k$ が $2^m+3^n=k^2$ を満たすとき，$m$ と $n$ はともに偶数であることを示せ。\n\n（問3） $2^m+3^n=k^2$ を満たす自然数の組 $(m,\\,n,\\,k)$ をすべて求めよ。","solution":"以下，整数 $u$，$v$ を自然数 $N$ で割った余りが等しいことを $u\\equiv v\\pmod N$ と書く。\n\n■（問1）の解答\n\n$2^p=3^q+1$ を満たす自然数 $p$，$q$ を求める。\n\n$3^2=9\\equiv1\\pmod 8$ だから，$q$ が偶数のとき $3^q\\equiv1\\pmod 8$，$q$ が奇数のとき $3^q\\equiv3\\pmod 8$ である。よって $3^q+1$ を $8$ で割った余りは $2$ または $4$ であり，$3^q+1$ は $8$ の倍数ではない。\n\n$p\\geqq3$ とすると $2^p$ は $8$ の倍数だから，$2^p=3^q+1$ は成り立たない。したがって $p=1$ または $p=2$ である。\n\n・ $p=1$ のとき，$3^q=1$ となり，$q$ が自然数であることに反する。\n・ $p=2$ のとき，$3^q=3$ より $q=1$。\n\n\\[ (p,\\,q)=(2,\\,1) ……（答） \\]\n\n■（問2）の解答\n\n自然数 $m$，$n$，$k$ が $2^m+3^n=k^2$ を満たすとする。\n\n［$m$ が偶数であること］ $3^n\\equiv0$，$2\\equiv-1\\pmod 3$ だから\n\\[ k^2=2^m+3^n\\equiv(-1)^m\\pmod 3. \\]\n一方，$k\\equiv0,\\ \\pm1\\pmod 3$ に応じて $k^2\\equiv0,\\ 1\\pmod 3$ であり，平方数を $3$ で割った余りは $0$ か $1$ に限る。$m$ が奇数だとすると $k^2\\equiv-1\\equiv2\\pmod 3$ となって矛盾する。よって $m$ は偶数である。\n\n［$n$ が偶数であること］ $m$ は偶数だから $m\\geqq2$ で，$2^m\\equiv0\\pmod 4$ である。また $3\\equiv-1\\pmod 4$ だから\n\\[ k^2=2^m+3^n\\equiv(-1)^n\\pmod 4. \\]\n一方，$k$ が偶数なら $k^2\\equiv0$，奇数なら $k^2\\equiv1\\pmod 4$ であり，平方数を $4$ で割った余りは $0$ か $1$ に限る。$n$ が奇数だとすると $k^2\\equiv-1\\equiv3\\pmod 4$ となって矛盾する。よって $n$ は偶数である。（証明終）\n\n■（問3）の解答\n\n（問2）より，自然数 $c$，$d$ を用いて $m=2c$，$n=2d$ とおける。このとき\n\\[ 2^{2c}=k^2-3^{2d}=(k-3^d)(k+3^d). \\]\n$k+3^d>0$ で左辺は正だから，$k-3^d>0$ である。$k-3^d$ と $k+3^d$ はどちらも $2^{2c}$ の正の約数だから，整数 $s$，$t$（$0\\leqq s\u003ct$）を用いて\n\\[ k-3^d=2^s, k+3^d=2^t, s+t=2c \\]\nと表せる。辺々引くと\n\\[ 2\\cdot3^d=2^t-2^s=2^s\\,(2^{\\,t-s}-1). \\]\n$t-s\\geqq1$ より $2^{\\,t-s}-1$ は奇数で，$3^d$ も奇数である。両辺が $2$ でちょうど何回割り切れるかを比べると，$s=1$ である。このとき\n\\[ 3^d=2^{\\,t-1}-1 \\text{すなわち} 2^{\\,t-1}-3^d=1 \\]\nとなる。$t>s=1$ より $t-1$ は自然数だから，（問1）の結果が使えて $t-1=2$，$d=1$ である。よって $t=3$ で，$2c=s+t=4$ より $c=2$ となる。したがって\n\\[ m=4, n=2, k=2^s+3^d=5. \\]\n逆に $2^4+3^2=25=5^2$ だから，これは確かに条件を満たす。\n\\[ (m,\\,n,\\,k)=(4,\\,2,\\,5) ……（答） \\]\n\n■ポイント\n\n・ 指数を含む方程式では，まず小さい数で割った余りを調べて指数の偶奇をしぼる。$2$ のべきが消える $4$ や $8$，$3$ のべきが消える $3$ で割るのが定石である。\n・ 指数が偶数とわかれば，平方の差として因数分解できる。「積が $2$ のべきなら，各因数も $2$ のべき」と進め，$2$ で割り切れる回数を比べる。\n・ （問3）の途中で（問1）と同じ形の式が現れる。前の小問は後で使う道具だと考えて，形をそろえにいく。\n・ 「すべて求めよ」では，最後に求めた組が実際に条件を満たすことを確かめて書く。\n\n■よくある失点\n\n・ （問2）で，$m$ が偶数であることを示す前に $4$ で割った余りを使ってしまう。$m=1$ のとき $2^m$ は $4$ の倍数ではないので，先に $m$ が偶数であることを示す必要がある。\n・ （問3）で $k-3^d=1$（$s=0$）の場合を調べ忘れる。上の解答では，$2$ で割り切れる回数を比べることで $s=1$ に決めている。\n・ $t-1$ が自然数であることを確かめずに（問1）を使う。","rubric":"（問1）$14$ 点（$8$ で割った余りによる絞り込み $8$ 点，結論 $6$ 点）／（問2）$16$ 点（$m$，$n$ 各 $8$ 点）／（問3）$20$ 点（因数分解して $2$ のべきとおく $8$ 点，$s=1$ を導く $6$ 点，結論 $6$ 点）"},{"kai":1,"q":4,"field":"定積分 × 数列 × 極限（数学Ⅲ・B）","level":"標準〜やや難","max":[12,14,24],"problem":"$n$ を $0$ 以上の整数とし，\n\\[ I_n=\\int_0^1 x^n e^x\\,dx \\]\nとおく。ただし，$e$ は自然対数の底であり，$x^0=1$，$0!=1$ とする。以下の問いに答えよ。\n\n（問1） $I_0$，$I_1$ を求めよ。また，$I_{n+1}$ を $I_n$ と $n$ を用いて表せ。\n\n（問2） 不等式 $\\frac{e}{n+2}\u003cI_n\u003c\\frac{e}{n+1}$ が成り立つことを示せ。\n\n（問3） $ a_n=\\sum_{k=0}^{n}\\frac{(-1)^k}{k!}$ とおく。等式\n\\[ I_n=(-1)^n\\,n!\\,(e\\,a_n-1) \\]\nが成り立つことを示せ。また，極限値 $\\lim_{n\\to\\infty}a_n$ および $\\lim_{n\\to\\infty}(n+1)!\\,\\Bigl|\\,a_n-\\frac1e\\,\\Bigr|$ を求めよ。","solution":"■（問1）の解答\n\n\\[ I_0=\\int_0^1e^x\\,dx=\\Bigl[\\,e^x\\,\\Bigr]_0^1=e-1 ……（答） \\]\n\\[ I_1=\\int_0^1xe^x\\,dx=\\Bigl[\\,xe^x\\,\\Bigr]_0^1-\\int_0^1e^x\\,dx=e-(e-1)=1 ……（答） \\]\nまた，部分積分により\n\\[ I_{n+1}=\\int_0^1x^{n+1}(e^x)'\\,dx=\\Bigl[\\,x^{n+1}e^x\\,\\Bigr]_0^1-(n+1)\\int_0^1x^ne^x\\,dx \\]\nだから\n\\[ I_{n+1}=e-(n+1)\\,I_n ……（答） \\]\n\n■（問2）の解答\n\n$0\u003cx\\leqq1$ において $x^{n+1}e^x>0$ だから，$I_{n+1}>0$ である。これに（問1）の結果を代入すると $e-(n+1)I_n>0$，すなわち\n\\[ I_n\u003c\\frac{e}{n+1} \\]\nとなる。また\n\\[ I_n-I_{n+1}=\\int_0^1x^n(1-x)\\,e^x\\,dx \\]\nで，$0\u003cx\u003c1$ において $x^n(1-x)e^x>0$ だから，$I_n-I_{n+1}>0$ である。したがって $I_{n+1}\u003cI_n$ で，これに（問1）の結果を代入すると $e-(n+1)I_n\u003cI_n$，すなわち\n\\[ I_n>\\frac{e}{n+2} \\]\nとなる。以上より $\\frac{e}{n+2}\u003cI_n\u003c\\frac{e}{n+1}$ が成り立つ。（証明終）\n\n■（問3）の解答\n\n［等式の証明］ $I_n=(-1)^n\\,n!\\,(e\\,a_n-1)\\ \\cdots\\cdots$（＊）を，数学的帰納法で示す。\n\n[1] $n=0$ のとき。$a_0=1$ だから，（＊）の右辺は $e-1$ で，$I_0=e-1$ と等しい。\n[2] $n=j$（$j$ は $0$ 以上の整数）のとき（＊）が成り立つと仮定する。（問1）より\n\\[ I_{j+1}=e-(j+1)\\,I_j=e+(-1)^{j+1}\\,(j+1)!\\,(e\\,a_j-1). \\]\n一方，$a_{j+1}=a_j+\\frac{(-1)^{j+1}}{(j+1)!}$ だから\n\\[ (-1)^{j+1}\\,(j+1)!\\,(e\\,a_{j+1}-1)=(-1)^{j+1}\\,(j+1)!\\,(e\\,a_j-1)+e. \\]\nこの $2$ 式から $I_{j+1}=(-1)^{j+1}\\,(j+1)!\\,(e\\,a_{j+1}-1)$ となり，$n=j+1$ のときも（＊）が成り立つ。\n\n[1]，[2] より，$0$ 以上のすべての整数 $n$ について（＊）が成り立つ。（証明終）\n\n［極限］ （＊）と $I_n>0$ より $|\\,e\\,a_n-1\\,|=\\frac{I_n}{n!}$ である。両辺を $e$ で割り，（問2）の不等式を使うと\n\\[ \\frac{1}{(n+2)\\cdot n!}\u003c\\Bigl|\\,a_n-\\frac1e\\,\\Bigr|=\\frac{I_n}{e\\cdot n!}\u003c\\frac{1}{(n+1)\\cdot n!}=\\frac{1}{(n+1)!} \\cdots\\cdots\\ \\text{④} \\]\nとなる。$0\u003c\\frac{1}{(n+1)!}\\leqq\\frac{1}{n+1}$ で，$\\lim_{n\\to\\infty}\\frac{1}{n+1}=0$ だから，④ とはさみうちの原理により\n\\[ \\lim_{n\\to\\infty}\\Bigl|\\,a_n-\\frac1e\\,\\Bigr|=0 \\text{よって} \\lim_{n\\to\\infty}a_n=\\frac1e ……（答） \\]\n次に，④ の各辺に $(n+1)!$ を掛けると\n\\[ \\frac{n+1}{n+2}\u003c(n+1)!\\,\\Bigl|\\,a_n-\\frac1e\\,\\Bigr|\u003c1 \\]\nとなる。$\\lim_{n\\to\\infty}\\frac{n+1}{n+2}=1$ だから，はさみうちの原理により\n\\[ \\lim_{n\\to\\infty}(n+1)!\\,\\Bigl|\\,a_n-\\frac1e\\,\\Bigr|=1 ……（答） \\]\n\n■ポイント\n\n・ $x^ne^x$ の定積分は，部分積分で $I_{n+1}$ と $I_n$ の関係式にする。\n・ （問2）の評価は，「$I_{n+1}>0$」と「$I_{n+1}\u003cI_n$」の $2$ つを漸化式に代入するだけで出る。積分そのものを計算しようとしない。\n・ （問3）の等式は，$a_{j+1}-a_j=\\frac{(-1)^{j+1}}{(j+1)!}$ を使えば帰納法で示せる。自分で見つけるときは，漸化式の両辺を $(n+1)!$ で割ると $\\frac{I_n}{n!}$ についての式になり，和の形が見えてくる。\n・ 結果は $1-\\frac1{1!}+\\frac1{2!}-\\frac1{3!}+\\cdots=\\frac1e$ を意味する。$2$ つめの極限は，$a_n$ と $\\frac1e$ の差がほぼ $\\frac1{(n+1)!}$ であることを表していて，（問2）の左側の不等式はここで初めて必要になる。\n\n■よくある失点\n\n・ （問2）で $I_{n+1}\\geqq0$，$I_{n+1}\\leqq I_n$ としか書かず，等号が成り立たない理由（区間の内部で被積分関数が正）を示さない。\n・ （問3）で $e\\,a_n-1$ の符号が $n$ の偶奇で変わることを忘れ，絶対値を付けずに評価する。\n・ $\\lim_{n\\to\\infty}\\frac1{(n+1)!}=0$ を根拠なしに使う。$\\frac1{(n+1)!}\\leqq\\frac1{n+1}$ と一言書けば足りる。","rubric":"（問1）$12$ 点（$I_0$，$I_1$ 各 $3$ 点，漸化式 $6$ 点）／（問2）$14$ 点（右側 $6$ 点，左側 $8$ 点）／（問3）$24$ 点（等式の証明 $10$ 点，極限 各 $7$ 点）"},{"kai":2,"q":1,"field":"空間ベクトル（数学C）","level":"標準","max":[15,15,20],"problem":"四面体 $\\mathrm{OABC}$ において，$\\mathrm{OA}=2$，$\\mathrm{OB}=\\mathrm{OC}=3$，$\\angle\\mathrm{AOB}=\\angle\\mathrm{AOC}=60^\\circ$，$\\angle\\mathrm{BOC}=90^\\circ$ とする。$\\vec{a}=\\overrightarrow{\\mathrm{OA}}$，$\\vec{b}=\\overrightarrow{\\mathrm{OB}}$，$\\vec{c}=\\overrightarrow{\\mathrm{OC}}$ とおく。以下の問いに答えよ。\n\n（問1） 頂点 $\\mathrm{A}$ から平面 $\\mathrm{OBC}$ に垂線を下ろし，平面 $\\mathrm{OBC}$ との交点を $\\mathrm{H}$ とする。$\\overrightarrow{\\mathrm{OH}}$ を $\\vec{b}$，$\\vec{c}$ を用いて表せ。\n\n（問2） 四面体 $\\mathrm{OABC}$ の体積を求めよ。\n\n（問3） $4$ 点 $\\mathrm{O}$，$\\mathrm{A}$，$\\mathrm{B}$，$\\mathrm{C}$ を通る球面の中心を $\\mathrm{D}$ とする。$\\overrightarrow{\\mathrm{OD}}$ を $\\vec{a}$，$\\vec{b}$，$\\vec{c}$ を用いて表せ。また，この球面の半径を求めよ。","solution":"条件より $|\\vec{a}|=2$，$|\\vec{b}|=|\\vec{c}|=3$ であり，内積は\n\\[ \\vec{a}\\cdot\\vec{b}=2\\cdot3\\cos60^\\circ=3, \\vec{a}\\cdot\\vec{c}=2\\cdot3\\cos60^\\circ=3, \\vec{b}\\cdot\\vec{c}=3\\cdot3\\cos90^\\circ=0 \\]\nである。\n\n■（問1）の解答\n\n$\\mathrm{H}$ は平面 $\\mathrm{OBC}$ 上にあるから，実数 $s$，$t$ を用いて $\\overrightarrow{\\mathrm{OH}}=s\\,\\vec{b}+t\\,\\vec{c}$ と表せる。このとき\n\\[ \\overrightarrow{\\mathrm{AH}}=\\overrightarrow{\\mathrm{OH}}-\\overrightarrow{\\mathrm{OA}}=s\\,\\vec{b}+t\\,\\vec{c}-\\vec{a} \\]\nである。$\\mathrm{AH}$ は平面 $\\mathrm{OBC}$ に垂直だから，$\\overrightarrow{\\mathrm{AH}}\\perp\\vec{b}$ かつ $\\overrightarrow{\\mathrm{AH}}\\perp\\vec{c}$ である。よって\n\\begin{align*}\n\\overrightarrow{\\mathrm{AH}}\\cdot\\vec{b}&=s\\,|\\vec{b}|^2+t\\,\\vec{b}\\cdot\\vec{c}-\\vec{a}\\cdot\\vec{b}=9s-3=0, \\\\\n\\overrightarrow{\\mathrm{AH}}\\cdot\\vec{c}&=s\\,\\vec{b}\\cdot\\vec{c}+t\\,|\\vec{c}|^2-\\vec{a}\\cdot\\vec{c}=9t-3=0.\n\\end{align*}\nこれより $s=t=\\frac13$ となるから\n\\[ \\overrightarrow{\\mathrm{OH}}=\\frac13\\,\\vec{b}+\\frac13\\,\\vec{c} ……（答） \\]\n\n■（問2）の解答\n\n（問1）の結果から\n\\[ |\\overrightarrow{\\mathrm{OH}}|^2=\\frac19\\bigl(|\\vec{b}|^2+2\\,\\vec{b}\\cdot\\vec{c}+|\\vec{c}|^2\\bigr)=\\frac19\\,(9+0+9)=2 \\]\nである。$\\mathrm{AH}\\perp\\mathrm{OH}$ だから，三平方の定理より\n\\[ \\mathrm{AH}^2=\\mathrm{OA}^2-\\mathrm{OH}^2=4-2=2, \\mathrm{AH}=\\sqrt2. \\]\n三角形 $\\mathrm{OBC}$ は $\\angle\\mathrm{BOC}=90^\\circ$ の直角三角形で，面積は $\\frac12\\cdot3\\cdot3=\\frac92$ である。したがって，求める体積は\n\\[ \\frac13\\cdot\\frac92\\cdot\\sqrt2=\\frac{3\\sqrt2}{2} ……（答） \\]\n\n■（問3）の解答\n\n$\\vec{d}=\\overrightarrow{\\mathrm{OD}}$ とおく。$\\vec{a}$，$\\vec{b}$，$\\vec{c}$ は同じ平面上にないから，実数 $x$，$y$，$z$ を用いて $\\vec{d}=x\\,\\vec{a}+y\\,\\vec{b}+z\\,\\vec{c}$ とただ $1$ 通りに表せる。\n\n$\\mathrm{D}$ は $4$ 点 $\\mathrm{O}$，$\\mathrm{A}$，$\\mathrm{B}$，$\\mathrm{C}$ から等しい距離にあるから，$|\\vec{d}|=|\\vec{d}-\\vec{a}|=|\\vec{d}-\\vec{b}|=|\\vec{d}-\\vec{c}|$ である。$|\\vec{d}|^2=|\\vec{d}-\\vec{a}|^2$ を展開すると $2\\,\\vec{d}\\cdot\\vec{a}=|\\vec{a}|^2$ となる。$\\vec{b}$，$\\vec{c}$ についても同様だから\n\\[ \\vec{d}\\cdot\\vec{a}=\\frac{|\\vec{a}|^2}{2}=2, \\vec{d}\\cdot\\vec{b}=\\frac{|\\vec{b}|^2}{2}=\\frac92, \\vec{d}\\cdot\\vec{c}=\\frac{|\\vec{c}|^2}{2}=\\frac92 \\cdots\\cdots\\ \\text{①} \\]\n一方，$\\vec{d}=x\\,\\vec{a}+y\\,\\vec{b}+z\\,\\vec{c}$ より\n\\[ \\vec{d}\\cdot\\vec{a}=4x+3y+3z, \\vec{d}\\cdot\\vec{b}=3x+9y, \\vec{d}\\cdot\\vec{c}=3x+9z \\]\nだから，① は\n\\[ 4x+3y+3z=2, 3x+9y=\\frac92, 3x+9z=\\frac92 \\]\nとなる。第 $2$ 式，第 $3$ 式から $y=z=\\frac12-\\frac{x}{3}$ で，これを第 $1$ 式に代入すると $2x+3=2$，すなわち $x=-\\frac12$ を得る。このとき $y=z=\\frac23$ である。よって\n\\[ \\overrightarrow{\\mathrm{OD}}=-\\frac12\\,\\vec{a}+\\frac23\\,\\vec{b}+\\frac23\\,\\vec{c} ……（答） \\]\n球面の半径は $|\\vec{d}|$ である。① を使うと\n\\[ |\\vec{d}|^2=\\vec{d}\\cdot(x\\,\\vec{a}+y\\,\\vec{b}+z\\,\\vec{c})=x\\,(\\vec{d}\\cdot\\vec{a})+y\\,(\\vec{d}\\cdot\\vec{b})+z\\,(\\vec{d}\\cdot\\vec{c})=-\\frac12\\cdot2+\\frac23\\cdot\\frac92+\\frac23\\cdot\\frac92=5 \\]\nだから，半径は\n\\[ \\sqrt5 ……（答） \\]\n\n■ポイント\n\n・ 平面に下ろした垂線の足は，「平面上の点を $s\\,\\vec{b}+t\\,\\vec{c}$ とおく」「平面上の $2$ つのベクトルと垂直」の $2$ 段階で求める。\n・ 高さ $\\mathrm{AH}$ は，直角三角形 $\\mathrm{OAH}$ に三平方の定理を使うと速い。$|s\\,\\vec{b}+t\\,\\vec{c}-\\vec{a}|^2$ を直接計算しても同じ値になる。\n・ 外接球の中心は「各頂点から等距離」を式にする。$|\\vec{d}|^2=|\\vec{d}-\\vec{a}|^2$ は $\\vec{d}\\cdot\\vec{a}=\\frac{|\\vec{a}|^2}{2}$ という $1$ 次の式になるので，連立 $1$ 次方程式を解けばよい。\n・ 半径は $|\\vec{d}|^2=x\\,(\\vec{d}\\cdot\\vec{a})+y\\,(\\vec{d}\\cdot\\vec{b})+z\\,(\\vec{d}\\cdot\\vec{c})$ とすれば，求めたばかりの内積の値がそのまま使える。\n\n■よくある失点\n\n・ （問1）で垂直条件を $1$ つしか使わない。未知数が $s$，$t$ の $2$ つなので，条件も $2$ つ必要である。\n・ この問題では $\\mathrm{H}$ が三角形 $\\mathrm{OBC}$ の重心と一致するが，これは数値がそうなっているだけである。「垂線の足は重心」と決めつけて書くと点にならない。\n・ （問3）で $\\vec{d}\\cdot\\vec{a}=|\\vec{a}|^2$ としてしまう（$\\frac12$ を落とす）。求めた $\\vec{d}$ について $|\\vec{d}-\\vec{a}|^2=5$ となることを確かめれば防げる。","rubric":"（問1）$15$ 点（内積の値 $5$ 点，垂直条件と結論 $10$ 点）／（問2）$15$ 点（$\\mathrm{AH}$ の長さ $8$ 点，体積 $7$ 点）／（問3）$20$ 点（等距離の条件を内積の式にする $8$ 点，$\\overrightarrow{\\mathrm{OD}}$ $6$ 点，半径 $6$ 点）"},{"kai":2,"q":2,"field":"確率 × 数学的帰納法 × 極限（数学A・B・Ⅲ）","level":"標準","max":[12,18,20],"problem":"袋の中に赤玉 $1$ 個と白玉 $1$ 個が入っている。この袋に対して，次の操作を繰り返し行う。\n・ ［操作］ 袋から玉を $1$ 個無作為に取り出して色を確かめ，その玉を袋に戻す。さらに，取り出した玉と同じ色の玉を $1$ 個，袋に加える。\n\n$n$ を自然数とする。操作を $n$ 回行ったあと，袋の中には $n+2$ 個の玉が入っている。このとき，袋の中の赤玉が $k$ 個である確率を $p_n(k)$（$k=1,\\,2,\\,\\cdots,\\,n+1$）とする。以下の問いに答えよ。\n\n（問1） $p_2(1)$，$p_2(2)$，$p_2(3)$ を求めよ。\n\n（問2） すべての自然数 $n$ に対して，$p_n(k)=\\frac{1}{n+1}$（$k=1,\\,2,\\,\\cdots,\\,n+1$）が成り立つことを示せ。\n\n（問3） $m$ を自然数とする。操作を $2m$ 回行ったあとの袋から玉を $1$ 個無作為に取り出したところ，赤玉であった。このとき，取り出す前の袋の中で赤玉の個数が白玉の個数より多かった条件付き確率を $q_m$ とする。$q_m$ を $m$ の式で表し，極限値 $\\lim_{m\\to\\infty}q_m$ を求めよ。","solution":"操作を $n$ 回行ったあとの袋に赤玉が $k$ 個あるとき，白玉は $n+2-k$ 個である。\n\n■（問1）の解答\n\n$1$ 回目の操作では，赤玉を取り出す確率も白玉を取り出す確率も $\\frac12$ である。\n\n・ $1$ 回目が赤玉のとき，袋の中は赤玉 $2$ 個，白玉 $1$ 個になる。$2$ 回目に赤玉を取り出すと（確率 $\\frac23$）赤玉は $3$ 個，白玉を取り出すと（確率 $\\frac13$）赤玉は $2$ 個になる。\n・ $1$ 回目が白玉のとき，袋の中は赤玉 $1$ 個，白玉 $2$ 個になる。$2$ 回目に赤玉を取り出すと（確率 $\\frac13$）赤玉は $2$ 個，白玉を取り出すと（確率 $\\frac23$）赤玉は $1$ 個になる。\n\nしたがって\n\\[ p_2(1)=\\frac12\\cdot\\frac23=\\frac13, p_2(2)=\\frac12\\cdot\\frac13+\\frac12\\cdot\\frac13=\\frac13, p_2(3)=\\frac12\\cdot\\frac23=\\frac13 ……（答） \\]\n\n■（問2）の解答\n\n数学的帰納法で示す。\n\n[1] $n=1$ のとき。$p_1(1)=p_1(2)=\\frac12$ だから成り立つ。\n[2] $n=j$ のとき成り立つ，すなわち $p_j(k)=\\frac{1}{j+1}$（$k=1,\\,2,\\,\\cdots,\\,j+1$）と仮定する。操作を $j$ 回行ったあとの袋には $j+2$ 個の玉がある。操作を $j+1$ 回行ったあとに赤玉が $k$ 個（$1\\leqq k\\leqq j+2$）になるのは，次の (i)，(ii) の場合に限られ，この $2$ つは同時には起こらない。\n\n(i) $j$ 回後の赤玉が $k-1$ 個で，$(j+1)$ 回目に赤玉を取り出す場合。$2\\leqq k\\leqq j+2$ のときに起こり，確率は $p_j(k-1)\\cdot\\frac{k-1}{j+2}$ である。\n(ii) $j$ 回後の赤玉が $k$ 個で，$(j+1)$ 回目に白玉を取り出す場合。$1\\leqq k\\leqq j+1$ のときに起こり，確率は $p_j(k)\\cdot\\frac{j+2-k}{j+2}$ である。\n\n$2\\leqq k\\leqq j+1$ のときは (i)，(ii) の両方が起こりうるから，仮定を用いて\n\\[ p_{j+1}(k)=\\frac{1}{j+1}\\cdot\\frac{k-1}{j+2}+\\frac{1}{j+1}\\cdot\\frac{j+2-k}{j+2}=\\frac{j+1}{(j+1)(j+2)}=\\frac{1}{j+2}. \\]\n$k=1$ のときは (ii) だけが起こり，$p_{j+1}(1)=\\frac{1}{j+1}\\cdot\\frac{j+1}{j+2}=\\frac{1}{j+2}$ である。$k=j+2$ のときは (i) だけが起こり，$p_{j+1}(j+2)=\\frac{1}{j+1}\\cdot\\frac{j+1}{j+2}=\\frac{1}{j+2}$ である。\n\n以上より，すべての $k$ で $p_{j+1}(k)=\\frac{1}{j+2}$ となり，$n=j+1$ のときも成り立つ。\n\n[1]，[2] より，すべての自然数 $n$ について成り立つ。（証明終）\n\n■（問3）の解答\n\n操作を $2m$ 回行ったあとの袋には $2m+2$ 個の玉があり，（問2）より，赤玉が $k$ 個である確率は $k=1,\\,2,\\,\\cdots,\\,2m+1$ のどれについても $\\frac{1}{2m+1}$ である。赤玉が $k$ 個の袋から赤玉を取り出す確率は $\\frac{k}{2m+2}$ である。\n\n「取り出した玉が赤玉である」という事象を $E$，「取り出す前の袋の中で赤玉が白玉より多い」という事象を $F$ とする。まず\n\\[ P(E)=\\sum_{k=1}^{2m+1}\\frac{1}{2m+1}\\cdot\\frac{k}{2m+2}=\\frac{1}{(2m+1)(2m+2)}\\cdot\\frac{(2m+1)(2m+2)}{2}=\\frac12 \\]\nである。次に，赤玉が白玉より多いのは $k>2m+2-k$，すなわち $k\\geqq m+2$ のときである。$k=m+2$ から $k=2m+1$ までの $m$ 個の整数の和は\n\\[ \\sum_{k=m+2}^{2m+1}k=\\frac{m\\,\\{(m+2)+(2m+1)\\}}{2}=\\frac{3m(m+1)}{2} \\]\nだから\n\\[ P(E\\cap F)=\\sum_{k=m+2}^{2m+1}\\frac{1}{2m+1}\\cdot\\frac{k}{2m+2}=\\frac{1}{(2m+1)(2m+2)}\\cdot\\frac{3m(m+1)}{2}=\\frac{3m}{4(2m+1)}. \\]\nよって\n\\[ q_m=\\frac{P(E\\cap F)}{P(E)}=\\frac{3m}{2(2m+1)} ……（答） \\]\n\\[ \\lim_{m\\to\\infty}q_m=\\lim_{m\\to\\infty}\\frac{3}{2\\Bigl(2+\\frac1m\\Bigr)}=\\frac34 ……（答） \\]\n\n■ポイント\n\n・ （問1）は実験である。小さい場合を正確に求めると，「どの個数も同じ確率になる」という規則が見えてくる。\n・ （問2）は，$(j+1)$ 回後の状態になる直前の状態を $2$ 通りに分ける。分子の和が $(k-1)+(j+2-k)=j+1$ となり，$k$ によらなくなるところが要点である。\n・ （問3）は定義どおり $\\frac{P(E\\cap F)}{P(E)}$ を計算する。$P(E)=\\frac12$ は，赤と白を入れ替えても状況が変わらないことからもわかる。$q_1=\\frac12$，$q_2=\\frac35$，$q_3=\\frac9{14}$ と増えながら $\\frac34$ に近づく。\n\n■よくある失点\n\n・ （問2）で，端の $k=1$ と $k=j+2$ を確かめない。この $2$ つは片方の場合しか起こらないので，別に書く。\n・ （問3）で「赤玉が白玉より多い」を $k\\geqq m+1$ とし，同数の場合を含めてしまう。\n・ 赤玉を取り出す確率の分母を，玉の総数 $2m+2$ ではなく $2m+1$ にしてしまう。","rubric":"（問1）$12$ 点（各 $4$ 点）／（問2）$18$ 点（場合分けと式 $10$ 点，端の確認と結論 $8$ 点）／（問3）$20$ 点（$P(E)$ $5$ 点，$P(E\\cap F)$ $8$ 点，$q_m$ $3$ 点，極限 $4$ 点）"},{"kai":2,"q":3,"field":"極方程式・媒介変数表示 × 求積（数学C・Ⅲ）","level":"標準〜やや難","max":[14,16,20],"problem":"座標平面上で，極方程式 $r=1+\\cos\\theta$（$0\\leqq\\theta\\leqq\\pi$）で表される曲線を $C$ とする。すなわち，$C$ は媒介変数 $\\theta$ を用いて\n\\[ x=(1+\\cos\\theta)\\cos\\theta, y=(1+\\cos\\theta)\\sin\\theta (0\\leqq\\theta\\leqq\\pi) \\]\nと表される曲線である。以下の問いに答えよ。\n\n（問1） $C$ 上の点の $x$ 座標の最小値と，$y$ 座標の最大値を求めよ。\n\n（問2） $C$ と $x$ 軸で囲まれた図形を $D$ とする。$D$ の面積を求めよ。\n\n（問3） $D$ を $x$ 軸のまわりに $1$ 回転してできる立体の体積を求めよ。","solution":"■（問1）の解答\n\n$x=(1+\\cos\\theta)\\cos\\theta$，$y=(1+\\cos\\theta)\\sin\\theta$ を $\\theta$ で微分すると\n\\begin{align*}\n\\frac{dx}{d\\theta}&=-\\sin\\theta\\cos\\theta-(1+\\cos\\theta)\\sin\\theta=-\\sin\\theta\\,(1+2\\cos\\theta), \\\\\n\\frac{dy}{d\\theta}&=-\\sin^2\\theta+(1+\\cos\\theta)\\cos\\theta=2\\cos^2\\theta+\\cos\\theta-1=(2\\cos\\theta-1)(\\cos\\theta+1)\n\\end{align*}\nとなる。$0\u003c\\theta\u003c\\pi$ では $\\sin\\theta>0$，$\\cos\\theta+1>0$ だから，増減は次の表のようになる。\n\n\\[\n\\begin{array}{c||c|c|c|c|c|c|c}\n\\theta & 0 & \\cdots & \\frac{\\pi}{3} & \\cdots & \\frac23\\pi & \\cdots & \\pi \\\\ \\hline\n\\frac{dx}{d\\theta} & 0 & - & - & - & 0 & + & 0 \\\\ \\hline\nx & 2 & \\searrow & \\frac34 & \\searrow & -\\frac14 & \\nearrow & 0 \\\\ \\hline\n\\frac{dy}{d\\theta} & + & + & 0 & - & - & - & 0 \\\\ \\hline\ny & 0 & \\nearrow & \\frac{3\\sqrt3}{4} & \\searrow & \\frac{\\sqrt3}{4} & \\searrow & 0\n\\end{array}\n\\]}\nしたがって\n\\[ x\\ \\text{座標の最小値は}\\ -\\frac14\\ \\Bigl(\\theta=\\frac23\\pi\\Bigr), y\\ \\text{座標の最大値は}\\ \\frac{3\\sqrt3}{4}\\ \\Bigl(\\theta=\\frac{\\pi}{3}\\Bigr) ……（答） \\]\n\n■（問2）の解答\n\n増減表から，$C$ の概形と図形 $D$ は下の図のようになる。$C$ のうち $0\\leqq\\theta\\leqq\\frac23\\pi$ の部分を $C_1$，$\\frac23\\pi\\leqq\\theta\\leqq\\pi$ の部分を $C_2$ とし，$C_1$，$C_2$ 上の点の $y$ 座標をそれぞれ $y_1$，$y_2$ として $x$ の関数とみる。\n\n（図は省略）\n\n$-\\frac14\\leqq x\\leqq0$ では，同じ $x$ に対して $C_1$ 上の点のほうが原点からの距離 $r=1+\\cos\\theta$ が大きいから，$y=\\sqrt{r^2-x^2}$ も大きく，$y_1\\geqq y_2\\geqq0$ である。よって，$D$ の面積 $S$ は\n\\[ S=\\int_{-\\frac14}^{2}y_1\\,dx-\\int_{-\\frac14}^{0}y_2\\,dx \\]\nである。$C_1$ 上では $x$ が $-\\frac14$ から $2$ まで動くとき $\\theta$ は $\\frac23\\pi$ から $0$ まで動き，$C_2$ 上では $x$ が $-\\frac14$ から $0$ まで動くとき $\\theta$ は $\\frac23\\pi$ から $\\pi$ まで動くから\n\\[ S=\\int_{\\frac23\\pi}^{0}y\\,\\frac{dx}{d\\theta}\\,d\\theta-\\int_{\\frac23\\pi}^{\\pi}y\\,\\frac{dx}{d\\theta}\\,d\\theta=-\\int_0^{\\pi}y\\,\\frac{dx}{d\\theta}\\,d\\theta. \\]\nここで $-y\\,\\frac{dx}{d\\theta}=(1+\\cos\\theta)(1+2\\cos\\theta)\\sin^2\\theta=(1+3\\cos\\theta+2\\cos^2\\theta)\\sin^2\\theta$ であり\n\\begin{gather*}\n\\int_0^{\\pi}\\sin^2\\theta\\,d\\theta=\\int_0^{\\pi}\\frac{1-\\cos2\\theta}{2}\\,d\\theta=\\frac{\\pi}{2}, \n\\int_0^{\\pi}\\sin^2\\theta\\cos\\theta\\,d\\theta=\\Bigl[\\,\\frac{\\sin^3\\theta}{3}\\,\\Bigr]_0^{\\pi}=0, \\\\\n\\int_0^{\\pi}\\sin^2\\theta\\cos^2\\theta\\,d\\theta=\\int_0^{\\pi}\\frac{\\sin^22\\theta}{4}\\,d\\theta=\\int_0^{\\pi}\\frac{1-\\cos4\\theta}{8}\\,d\\theta=\\frac{\\pi}{8}\n\\end{gather*}\nだから\n\\[ S=\\frac{\\pi}{2}+3\\cdot0+2\\cdot\\frac{\\pi}{8}=\\frac34\\pi ……（答） \\]\n\n■（問3）の解答\n\n求める体積 $V$ は，（問2）と同じように考えて\n\\[ V=\\pi\\int_{-\\frac14}^{2}y_1^{\\,2}\\,dx-\\pi\\int_{-\\frac14}^{0}y_2^{\\,2}\\,dx=-\\pi\\int_0^{\\pi}y^2\\,\\frac{dx}{d\\theta}\\,d\\theta\n=\\pi\\int_0^{\\pi}(1+\\cos\\theta)^2(1+2\\cos\\theta)\\sin^3\\theta\\,d\\theta \\]\nである。$u=\\cos\\theta$ とおくと，$du=-\\sin\\theta\\,d\\theta$，$\\sin^2\\theta=1-u^2$ で，$\\theta$ が $0$ から $\\pi$ まで動くとき $u$ は $1$ から $-1$ まで動くから\n\\[ V=\\pi\\int_{-1}^{1}(1+u)^2(1-u^2)(1+2u)\\,du=\\pi\\int_{-1}^{1}(1+4u+4u^2-2u^3-5u^4-2u^5)\\,du. \\]\n奇数次の項の積分は $0$ だから\n\\[ V=2\\pi\\int_0^1(1+4u^2-5u^4)\\,du=2\\pi\\Bigl[\\,u+\\frac43u^3-u^5\\,\\Bigr]_0^1=2\\pi\\cdot\\frac43=\\frac83\\pi ……（答） \\]\n\n■ポイント\n\n・ 媒介変数で表された曲線は，まず $\\frac{dx}{d\\theta}$，$\\frac{dy}{d\\theta}$ の符号を調べ，増減表から概形をつかむ。\n・ $x$ が減ってから増える（往復する）曲線では，面積も体積も「上の枝から下の枝を引く」形で立式する。$\\theta$ の積分に直すと，$2$ つの積分が $1$ 本にまとまる。\n・ 体積は $u=\\cos\\theta$ と置換し，奇関数の積分が $0$ になることを使う。この曲線はカージオイド（心臓形）の上半分である。\n\n■よくある失点\n\n・ $x$ が単調に変化すると思い込み，$-\\frac14\\leqq x\u003c0$ の部分を落として立式する。\n・ 置換するときに積分区間の向きを取り違える。$C_1$ では $x$ が増えるとき $\\theta$ は減る。\n・ （問3）で展開を誤る。$u=1$ を代入すると両辺とも $0$ になる，などの検算をする。","rubric":"（問1）$14$ 点（導関数 $6$ 点，増減と結論 $8$ 点）／（問2）$16$ 点（立式 $8$ 点，積分計算 $8$ 点）／（問3）$20$ 点（立式 $8$ 点，置換と計算 $12$ 点）"},{"kai":2,"q":4,"field":"微分 × 不等式 × 極限（数学Ⅲ）","level":"やや難","max":[16,14,20],"problem":"$\\log$ は自然対数を表し，$e$ は自然対数の底とする。以下の問いに答えよ。\n\n（問1） $x>0$ のとき，不等式\n\\[ x-\\frac{x^2}{2}\u003c\\log(1+x)\u003cx-\\frac{x^2}{2}+\\frac{x^3}{3} \\]\nが成り立つことを示せ。\n\n（問2） 極限値 $\\lim_{n\\to\\infty}n\\Bigl\\{1-n\\log\\Bigl(1+\\frac1n\\Bigr)\\Bigr\\}$ を求めよ。\n\n（問3） 極限値 $\\lim_{n\\to\\infty}n\\Bigl\\{e-\\Bigl(1+\\frac1n\\Bigr)^{n}\\Bigr\\}$ を求めよ。ただし，$\\lim_{h\\to0}\\frac{e^h-1}{h}=1$ であることは証明なしに用いてよい。","solution":"■（問1）の解答\n\n$f(x)=\\log(1+x)-\\Bigl(x-\\frac{x^2}{2}\\Bigr)$ とおくと，$x>0$ のとき\n\\[ f'(x)=\\frac{1}{1+x}-1+x=\\frac{x^2}{1+x}>0 \\]\nである。$f(x)$ は $x\\geqq0$ で連続だから $x\\geqq0$ で増加し，$f(0)=0$ より，$x>0$ のとき $f(x)>0$ である。\n\n次に，$g(x)=\\Bigl(x-\\frac{x^2}{2}+\\frac{x^3}{3}\\Bigr)-\\log(1+x)$ とおくと，$x>0$ のとき\n\\[ g'(x)=1-x+x^2-\\frac{1}{1+x}=\\frac{(1+x)(1-x+x^2)-1}{1+x}=\\frac{x^3}{1+x}>0 \\]\nである。$g(x)$ も $x\\geqq0$ で連続だから $x\\geqq0$ で増加し，$g(0)=0$ より，$x>0$ のとき $g(x)>0$ である。\n\n以上より，$x>0$ のとき $x-\\frac{x^2}{2}\u003c\\log(1+x)\u003cx-\\frac{x^2}{2}+\\frac{x^3}{3}$ が成り立つ。（証明終）\n\n■（問2）の解答\n\n（問1）の不等式で $x=\\frac1n$ とすると\n\\[ \\frac1n-\\frac{1}{2n^2}\u003c\\log\\Bigl(1+\\frac1n\\Bigr)\u003c\\frac1n-\\frac{1}{2n^2}+\\frac{1}{3n^3} \\]\nとなる。各辺に $n$ を掛けて\n\\[ 1-\\frac{1}{2n}\u003cn\\log\\Bigl(1+\\frac1n\\Bigr)\u003c1-\\frac{1}{2n}+\\frac{1}{3n^2}. \\]\nしたがって\n\\[ \\frac{1}{2n}-\\frac{1}{3n^2}\u003c1-n\\log\\Bigl(1+\\frac1n\\Bigr)\u003c\\frac{1}{2n} \\cdots\\cdots\\ \\text{①} \\]\nである。さらに各辺に $n$ を掛けると\n\\[ \\frac12-\\frac{1}{3n}\u003cn\\Bigl\\{1-n\\log\\Bigl(1+\\frac1n\\Bigr)\\Bigr\\}\u003c\\frac12 \\]\nとなる。$\\lim_{n\\to\\infty}\\Bigl(\\frac12-\\frac{1}{3n}\\Bigr)=\\frac12$ だから，はさみうちの原理により\n\\[ \\lim_{n\\to\\infty}n\\Bigl\\{1-n\\log\\Bigl(1+\\frac1n\\Bigr)\\Bigr\\}=\\frac12 ……（答） \\]\n\n■（問3）の解答\n\n$t_n=1-n\\log\\Bigl(1+\\frac1n\\Bigr)$ とおく。① の左辺は $\\frac{3n-2}{6n^2}>0$ だから，$0\u003ct_n\u003c\\frac{1}{2n}$ である。よって $t_n\\neq0$ で，$\\lim_{n\\to\\infty}t_n=0$ である。また，（問2）の結果は $\\lim_{n\\to\\infty}n\\,t_n=\\frac12$ を意味する。\n\n$n\\log\\Bigl(1+\\frac1n\\Bigr)=1-t_n$ だから\n\\[ \\Bigl(1+\\frac1n\\Bigr)^{n}=e^{\\,n\\log\\left(1+\\frac1n\\right)}=e^{\\,1-t_n}=e\\cdot e^{-t_n} \\]\nと表せる。したがって\n\\[ n\\Bigl\\{e-\\Bigl(1+\\frac1n\\Bigr)^{n}\\Bigr\\}=e\\cdot n\\,\\bigl(1-e^{-t_n}\\bigr)=e\\cdot n\\,t_n\\cdot\\frac{e^{-t_n}-1}{-t_n} \\]\nである。$h=-t_n$ とおくと，$n\\to\\infty$ のとき $h\\to0$（$h\\neq0$）だから，$\\lim_{h\\to0}\\frac{e^h-1}{h}=1$ より\n\\[ \\lim_{n\\to\\infty}\\frac{e^{-t_n}-1}{-t_n}=1 \\]\nである。よって\n\\[ \\lim_{n\\to\\infty}n\\Bigl\\{e-\\Bigl(1+\\frac1n\\Bigr)^{n}\\Bigr\\}=e\\cdot\\frac12\\cdot1=\\frac{e}{2} ……（答） \\]\n\n■ポイント\n\n・ 不等式の証明は，差を関数とみて微分する。「$x=0$ で $0$」と「$x>0$ で導関数が正」の $2$ つを書けば足りる。\n・ （問2）は，（問1）に $x=\\frac1n$ を代入して $n$ を $2$ 回掛けるだけである。どの辺に何を掛けたかを $1$ 行ずつ書くと，符号の誤りを防げる。\n・ （問3）は，$\\Bigl(1+\\frac1n\\Bigr)^{n}=e^{\\,n\\log\\left(1+\\frac1n\\right)}$ と書き直すところが出発点になる。$t_n$ を使うと，（問2）の結果が $n\\,t_n\\to\\frac12$ という形でそのまま使える。\n・ 結果は，$\\Bigl(1+\\frac1n\\Bigr)^{n}$ が $e$ より約 $\\frac{e}{2n}$ だけ小さいことを表している。$n=100$ のとき差は約 $0.0135$ である。\n\n■よくある失点\n\n・ $\\lim_{n\\to\\infty}\\Bigl(1+\\frac1n\\Bigr)^{n}=e$ を先に代入して「$e-e=0$ だから極限は $0$」とする。$n$ を掛けているので，$\\infty\\times0$ の不定形である。\n・ $t_n\\to0$ と $t_n\\neq0$ を確かめずに $\\frac{e^h-1}{h}\\to1$ を使う。\n・ （問1）で $f(0)=0$ を書かず，導関数の符号だけで結論する。","rubric":"（問1）$16$ 点（左側 $8$ 点，右側 $8$ 点）／（問2）$14$ 点（不等式の変形 $8$ 点，極限 $6$ 点）／（問3）$20$ 点（$e^{1-t_n}$ と表す $8$ 点，式変形 $6$ 点，極限 $6$ 点）"},{"kai":3,"q":1,"field":"数列 × 極限（数学B・Ⅲ）","level":"標準","max":[14,16,20],"problem":"数列 $\\{a_n\\}$，$\\{b_n\\}$ を\n\\[ a_1=1, b_1=1, a_{n+1}=a_n+2b_n, b_{n+1}=a_n+b_n (n=1,\\,2,\\,3,\\,\\cdots) \\]\nで定める。以下の問いに答えよ。\n\n（問1） $a_n+\\sqrt2\\,b_n$ と $a_n-\\sqrt2\\,b_n$ を，それぞれ $n$ の式で表せ。\n\n（問2） $a_n^{\\,2}-2b_n^{\\,2}$ を $n$ の式で表せ。また，$a_n$，$b_n$ をそれぞれ $n$ の式で表せ。\n\n（問3） 極限値 $\\lim_{n\\to\\infty}\\frac{a_n}{b_n}$ および $\\lim_{n\\to\\infty}b_n^{\\,2}\\,\\Bigl|\\,\\frac{a_n}{b_n}-\\sqrt2\\,\\Bigr|$ を求めよ。","solution":"■（問1）の解答\n\n漸化式から\n\\begin{align*}\na_{n+1}+\\sqrt2\\,b_{n+1}&=(a_n+2b_n)+\\sqrt2\\,(a_n+b_n)=(1+\\sqrt2)\\,a_n+(2+\\sqrt2)\\,b_n=(1+\\sqrt2)(a_n+\\sqrt2\\,b_n), \\\\\na_{n+1}-\\sqrt2\\,b_{n+1}&=(a_n+2b_n)-\\sqrt2\\,(a_n+b_n)=(1-\\sqrt2)\\,a_n+(2-\\sqrt2)\\,b_n=(1-\\sqrt2)(a_n-\\sqrt2\\,b_n)\n\\end{align*}\nとなる。よって，数列 $\\{a_n+\\sqrt2\\,b_n\\}$ は初項 $a_1+\\sqrt2\\,b_1=1+\\sqrt2$，公比 $1+\\sqrt2$ の等比数列であり，数列 $\\{a_n-\\sqrt2\\,b_n\\}$ は初項 $1-\\sqrt2$，公比 $1-\\sqrt2$ の等比数列である。したがって\n\\[ a_n+\\sqrt2\\,b_n=(1+\\sqrt2)^n, a_n-\\sqrt2\\,b_n=(1-\\sqrt2)^n ……（答） \\]\n\n■（問2）の解答\n\n（問1）の $2$ 式を掛け合わせると，$(1+\\sqrt2)(1-\\sqrt2)=-1$ だから\n\\[ a_n^{\\,2}-2b_n^{\\,2}=(a_n+\\sqrt2\\,b_n)(a_n-\\sqrt2\\,b_n)=\\bigl\\{(1+\\sqrt2)(1-\\sqrt2)\\bigr\\}^n=(-1)^n ……（答） \\]\nまた，（問1）の $2$ 式の和と差をとって\n\\[ a_n=\\frac{(1+\\sqrt2)^n+(1-\\sqrt2)^n}{2}, b_n=\\frac{(1+\\sqrt2)^n-(1-\\sqrt2)^n}{2\\sqrt2} ……（答） \\]\n\n■（問3）の解答\n\n$r=\\frac{1-\\sqrt2}{1+\\sqrt2}$ とおくと，$|r|=\\frac{\\sqrt2-1}{\\sqrt2+1}\u003c1$ だから $\\lim_{n\\to\\infty}r^n=0$ である。（問2）の結果の分母と分子を $(1+\\sqrt2)^n$ で割ると\n\\[ \\frac{a_n}{b_n}=\\sqrt2\\cdot\\frac{(1+\\sqrt2)^n+(1-\\sqrt2)^n}{(1+\\sqrt2)^n-(1-\\sqrt2)^n}=\\sqrt2\\cdot\\frac{1+r^n}{1-r^n} \\]\nとなるから\n\\[ \\lim_{n\\to\\infty}\\frac{a_n}{b_n}=\\sqrt2 ……（答） \\]\n\n次に，漸化式から $b_n>0$ であり，（問1）より $a_n-\\sqrt2\\,b_n=(1-\\sqrt2)^n$ だから\n\\[ b_n^{\\,2}\\,\\Bigl|\\,\\frac{a_n}{b_n}-\\sqrt2\\,\\Bigr|=b_n\\,\\bigl|a_n-\\sqrt2\\,b_n\\bigr|=b_n\\,(\\sqrt2-1)^n \\]\nである。ここに（問2）の $b_n$ を代入する。$(1+\\sqrt2)(\\sqrt2-1)=1$，$(1-\\sqrt2)(\\sqrt2-1)=-(\\sqrt2-1)^2$ を用いると\n\\[ b_n\\,(\\sqrt2-1)^n=\\frac{(1+\\sqrt2)^n(\\sqrt2-1)^n-(1-\\sqrt2)^n(\\sqrt2-1)^n}{2\\sqrt2}=\\frac{1-(-1)^n(\\sqrt2-1)^{2n}}{2\\sqrt2} \\]\nとなる。$0\u003c\\sqrt2-1\u003c1$ より $\\lim_{n\\to\\infty}(\\sqrt2-1)^{2n}=0$ だから\n\\[ \\lim_{n\\to\\infty}b_n^{\\,2}\\,\\Bigl|\\,\\frac{a_n}{b_n}-\\sqrt2\\,\\Bigr|=\\frac{1}{2\\sqrt2}=\\frac{\\sqrt2}{4} ……（答） \\]\n\n■ポイント\n\n・ 連立漸化式は，$a_n+k\\,b_n$ が等比数列になるような $k$ を使って解く。この問題では $k=\\pm\\sqrt2$ が問題文に示されている。自分で探すときは，$a_{n+1}+k\\,b_{n+1}=(1+k)\\,a_n+(2+k)\\,b_n$ が $a_n+k\\,b_n$ の定数倍になる条件 $2+k=k(1+k)$ から $k^2=2$ を得る。\n・ 極限は，絶対値がいちばん大きい項 $(1+\\sqrt2)^n$ で分母と分子を割る。\n・ $\\frac{a_n}{b_n}$ は $1,\\ \\frac32,\\ \\frac75,\\ \\frac{17}{12},\\ \\frac{41}{29},\\ \\cdots$ と，$\\sqrt2$ をはさんで上下しながら近づく。$2$ つめの極限は，その誤差がほぼ $\\frac{\\sqrt2}{4\\,b_n^{\\,2}}$ であることを表している。\n\n■よくある失点\n\n・ （問1）で $\\sqrt2\\,(1+\\sqrt2)=2+\\sqrt2$ の計算を誤り，等比数列にならなくなる。$n=1,\\,2$ で $a_2=3$，$b_2=2$ と合うか確かめる。\n・ （問3）で，分母と分子を $(1+\\sqrt2)^n$ で割らずに $\\frac{\\infty}{\\infty}$ の形のまま結論を書く。\n・ $a_n-\\sqrt2\\,b_n$ の符号が $n$ の偶奇で変わることを忘れ，絶対値を外すときに誤る。","rubric":"（問1）$14$ 点（各 $7$ 点）／（問2）$16$ 点（$a_n^{\\,2}-2b_n^{\\,2}$ $6$ 点，$a_n$，$b_n$ 各 $5$ 点）／（問3）$20$ 点（各 $10$ 点）"},{"kai":3,"q":2,"field":"複素数平面 × 区分求積法（数学C・Ⅲ）","level":"標準〜やや難","max":[12,16,22],"problem":"$n$ を $3$ 以上の自然数とし，$z=\\cos\\frac{2\\pi}{n}+i\\sin\\frac{2\\pi}{n}$ とする。ただし，$i$ は虚数単位である。複素数平面上で，複素数 $1,\\ z,\\ z^2,\\ \\cdots,\\ z^{n-1}$ を表す点を，それぞれ $\\mathrm{A}_0,\\ \\mathrm{A}_1,\\ \\mathrm{A}_2,\\ \\cdots,\\ \\mathrm{A}_{n-1}$ とする。以下の問いに答えよ。\n\n（問1） $k=1,\\,2,\\,\\cdots,\\,n-1$ に対して，線分 $\\mathrm{A}_0\\mathrm{A}_k$ の長さは $2\\sin\\frac{k\\pi}{n}$ であることを示せ。\n\n（問2） $n-1$ 本の線分 $\\mathrm{A}_0\\mathrm{A}_1,\\ \\mathrm{A}_0\\mathrm{A}_2,\\ \\cdots,\\ \\mathrm{A}_0\\mathrm{A}_{n-1}$ の長さの平均を $L_n$ とする。極限値 $\\lim_{n\\to\\infty}L_n$ を求めよ。\n\n（問3） $n-1$ 本の線分 $\\mathrm{A}_0\\mathrm{A}_1,\\ \\mathrm{A}_0\\mathrm{A}_2,\\ \\cdots,\\ \\mathrm{A}_0\\mathrm{A}_{n-1}$ の長さの積は $n$ に等しいことを示せ。ただし，$1,\\ z,\\ z^2,\\ \\cdots,\\ z^{n-1}$ が方程式 $x^n=1$ の相異なる $n$ 個の解であることは，証明なしに用いてよい。","solution":"$\\mathrm{A}_0,\\ \\mathrm{A}_1,\\ \\cdots,\\ \\mathrm{A}_{n-1}$ は，原点を中心とする半径 $1$ の円に内接する正 $n$ 角形の頂点である（下の図は $n=8$ の場合）。\n\n（図は省略）\n\n■（問1）の解答\n\nド・モアブルの定理より $z^k=\\cos\\frac{2k\\pi}{n}+i\\sin\\frac{2k\\pi}{n}$ である。線分 $\\mathrm{A}_0\\mathrm{A}_k$ の長さは $|z^k-1|$ で，\n\\[ |z^k-1|^2=\\Bigl(\\cos\\frac{2k\\pi}{n}-1\\Bigr)^{2}+\\sin^2\\frac{2k\\pi}{n}=2-2\\cos\\frac{2k\\pi}{n}=4\\sin^2\\frac{k\\pi}{n} \\]\nとなる。$1\\leqq k\\leqq n-1$ より $0\u003c\\frac{k\\pi}{n}\u003c\\pi$ だから $\\sin\\frac{k\\pi}{n}>0$ である。よって\n\\[ \\mathrm{A}_0\\mathrm{A}_k=|z^k-1|=2\\sin\\frac{k\\pi}{n} \\]\nが成り立つ。（証明終）\n\n■（問2）の解答\n\n（問1）より\n\\[ L_n=\\frac{1}{n-1}\\sum_{k=1}^{n-1}2\\sin\\frac{k\\pi}{n} \\]\nである。$k=n$ のとき $2\\sin\\frac{k\\pi}{n}=0$ だから，和を $k=n$ まで延ばしても値は変わらない。したがって\n\\[ L_n=\\frac{n}{n-1}\\cdot\\frac1n\\sum_{k=1}^{n}2\\sin\\Bigl(\\pi\\cdot\\frac{k}{n}\\Bigr) \\]\nと書ける。区分求積法により\n\\[ \\lim_{n\\to\\infty}\\frac1n\\sum_{k=1}^{n}2\\sin\\Bigl(\\pi\\cdot\\frac{k}{n}\\Bigr)=\\int_0^1 2\\sin\\pi x\\,dx=\\Bigl[\\,-\\frac{2}{\\pi}\\cos\\pi x\\,\\Bigr]_0^1=\\frac{4}{\\pi} \\]\nであり，$\\lim_{n\\to\\infty}\\frac{n}{n-1}=1$ だから\n\\[ \\lim_{n\\to\\infty}L_n=\\frac{4}{\\pi} ……（答） \\]\n\n■（問3）の解答\n\n$1,\\ z,\\ z^2,\\ \\cdots,\\ z^{n-1}$ は方程式 $x^n-1=0$ の相異なる $n$ 個の解だから，因数定理により，$x$ についての恒等式\n\\[ x^n-1=(x-1)(x-z)(x-z^2)\\cdots(x-z^{n-1}) \\]\nが成り立つ。一方，\n\\[ x^n-1=(x-1)(x^{n-1}+x^{n-2}+\\cdots+x+1) \\]\nである。この $2$ つの式の右辺を比べると，$x$ についての恒等式\n\\[ x^{n-1}+x^{n-2}+\\cdots+x+1=(x-z)(x-z^2)\\cdots(x-z^{n-1}) \\]\nを得る。ここで $x=1$ とすると\n\\[ n=(1-z)(1-z^2)\\cdots(1-z^{n-1}) \\]\nとなる。両辺の絶対値をとると\n\\[ |1-z|\\,|1-z^2|\\cdots|1-z^{n-1}|=n \\]\nであり，左辺は線分 $\\mathrm{A}_0\\mathrm{A}_1,\\ \\mathrm{A}_0\\mathrm{A}_2,\\ \\cdots,\\ \\mathrm{A}_0\\mathrm{A}_{n-1}$ の長さの積である。よって，積は $n$ に等しい。（証明終）\n\n■ポイント\n\n・ $|z^k-1|$ は，$2$ 乗して実部と虚部で計算し，半角の公式で整理する。根号を外すときは $\\sin\\frac{k\\pi}{n}$ の符号を確かめる。\n・ 区分求積法を使うには，和を $\\frac1n\\sum_{k=1}^{n}f\\Bigl(\\frac{k}{n}\\Bigr)$ の形に整える。ここでは $\\frac{1}{n-1}=\\frac{n}{n-1}\\cdot\\frac1n$ と分け，和の範囲を $k=n$ まで延ばした。\n・ 積は，$x^n-1$ の $2$ 通りの因数分解を比べ，$x-1$ を取り除いてから $x=1$ を代入する。\n・ （問1）と（問3）を合わせると，$\\sin\\frac{\\pi}{n}\\sin\\frac{2\\pi}{n}\\cdots\\sin\\frac{(n-1)\\pi}{n}=\\frac{n}{2^{\\,n-1}}$ という等式が得られる。\n\n■よくある失点\n\n・ （問2）で，$\\frac{1}{n-1}$ のまま区分求積法の公式に当てはめる。\n・ （問3）で，$x^n-1=(x-1)(x-z)\\cdots(x-z^{n-1})$ にそのまま $x=1$ を代入して $0=0$ になり，先へ進めなくなる。\n・ （問2）の答えを検算しない。弦の長さは直径 $2$ 以下だから，平均の極限が $2$ を超えることはない。","rubric":"（問1）$12$ 点（$|z^k-1|^2$ の計算 $8$ 点，符号の確認と結論 $4$ 点）／（問2）$16$ 点（区分求積法の形にする $8$ 点，定積分と結論 $8$ 点）／（問3）$22$ 点（因数分解の比較 $12$ 点，$x=1$ の代入と結論 $10$ 点）"},{"kai":3,"q":3,"field":"整数（数学A）","level":"標準","max":[15,17,18],"problem":"$p$ を素数とする。以下の問いに答えよ。\n\n（問1） $k=1,\\,2,\\,\\cdots,\\,p-1$ に対して，二項係数 ${}_p\\mathrm{C}_k$ は $p$ の倍数であることを示せ。\n\n（問2） すべての自然数 $n$ に対して，$n^p-n$ は $p$ の倍数であることを示せ。\n\n（問3） $2^p+3^p$ が $p$ の倍数となるような素数 $p$ をすべて求めよ。","solution":"■（問1）の解答\n\n$1\\leqq k\\leqq p-1$ とする。二項係数の定義から\n\\[ k\\cdot{}_p\\mathrm{C}_k=k\\cdot\\frac{p!}{k!\\,(p-k)!}=p\\cdot\\frac{(p-1)!}{(k-1)!\\,(p-k)!}=p\\cdot{}_{p-1}\\mathrm{C}_{k-1} \\]\nである。${}_{p-1}\\mathrm{C}_{k-1}$ は整数だから，$k\\cdot{}_p\\mathrm{C}_k$ は $p$ の倍数である。$p$ は素数で $1\\leqq k\\leqq p-1$ だから，$k$ と $p$ は互いに素である。したがって，${}_p\\mathrm{C}_k$ が $p$ の倍数である。（証明終）\n\n■（問2）の解答\n\n数学的帰納法で示す。\n\n[1] $n=1$ のとき。$1^p-1=0$ は $p$ の倍数だから成り立つ。\n[2] $n=j$ のとき成り立つ，すなわち $j^p-j$ が $p$ の倍数であると仮定する。二項定理より\n\\[ (j+1)^p=j^p+\\sum_{k=1}^{p-1}{}_p\\mathrm{C}_k\\,j^k+1 \\]\nだから\n\\[ (j+1)^p-(j+1)=(j^p-j)+\\sum_{k=1}^{p-1}{}_p\\mathrm{C}_k\\,j^k \\]\nである。右辺の第 $1$ 項は仮定により $p$ の倍数であり，第 $2$ 項は（問1）により各項が $p$ の倍数である。よって $(j+1)^p-(j+1)$ も $p$ の倍数となり，$n=j+1$ のときも成り立つ。\n\n[1]，[2] より，すべての自然数 $n$ に対して $n^p-n$ は $p$ の倍数である。（証明終）\n\n■（問3）の解答\n\n（問2）で $n=2$，$n=3$ とすると，$2^p-2$ と $3^p-3$ はどちらも $p$ の倍数である。そこで，整数 $M$，$N$ を用いて $2^p-2=pM$，$3^p-3=pN$ と表すと\n\\[ 2^p+3^p=(2^p-2)+(3^p-3)+5=p\\,(M+N)+5 \\]\nとなる。したがって，$2^p+3^p$ が $p$ の倍数であることと，$5$ が $p$ の倍数であることは同値である。$p$ は素数だから，これは $p=5$ のときに限る（実際，$2^5+3^5=275=5\\times55$ である）。\n\\[ p=5 ……（答） \\]\n\n■ポイント\n\n・ $k\\cdot{}_p\\mathrm{C}_k=p\\cdot{}_{p-1}\\mathrm{C}_{k-1}$ は，二項係数を扱う整数問題でよく使う等式である。そのあと「素数 $p$ が積 $kM$ を割り切り，$k$ と $p$ が互いに素ならば，$p$ は $M$ を割り切る」と進める。\n・ （問2）はフェルマーの小定理と呼ばれる事実である。二項定理の両端の項 $j^p$ と $1$ は分けて書く。\n・ （問3）は，（問2）を $n=2$，$n=3$ に使うと，$2^p+3^p$ と $5$ を $p$ で割った余りが等しいとわかる。前の小問を道具として使う形である。\n\n■よくある失点\n\n・ （問1）で，$p$ が素数であることをどこで使ったかを書かない。「$k$ と $p$ が互いに素」と明記する。$p$ が素数でないと成り立たない（たとえば ${}_4\\mathrm{C}_2=6$ は $4$ の倍数ではない）。\n・ （問2）で，二項定理の展開のすべての項が $p$ の倍数であるかのように書く。$k=0$ と $k=p$ の項は別に扱う。\n・ （問3）で，小さい素数をいくつか試して $p=5$ を見つけただけで終える。ほかにないことの説明が必要である。","rubric":"（問1）$15$ 点（等式 $8$ 点，互いに素であることを用いた結論 $7$ 点）／（問2）$17$ 点（二項定理による変形 $10$ 点，帰納法の構成 $7$ 点）／（問3）$18$ 点（余りが $5$ と等しいことを示す $10$ 点，結論 $8$ 点）"},{"kai":3,"q":4,"field":"三角関数 × 微分・積分（数学Ⅲ）","level":"やや難","max":[16,14,20],"problem":"$a$ を $0\u003ca\u003c1$ を満たす実数とする。以下の問いに答えよ。\n\n（問1） 関数 $f(x)=\\frac{\\sin x}{x}$ は $0\u003cx\\leqq\\pi$ で減少することを示せ。また，方程式 $\\sin x=ax$ は $0\u003cx\u003c\\pi$ の範囲にただ $1$ つの解をもつことを示せ。ただし，$\\lim_{x\\to+0}\\frac{\\sin x}{x}=1$ であることは証明なしに用いてよい。\n\n（問2） （問1）の解を $t$ とする。定積分\n\\[ S=\\int_0^{\\pi}\\bigl|\\sin x-ax\\bigr|\\,dx \\]\nを，$a$ を含まない $t$ の式で表せ。\n\n（問3） $a$ が $0\u003ca\u003c1$ の範囲を動くとき，$S$ の最小値を求めよ。","solution":"■（問1）の解答\n\n$x>0$ のとき\n\\[ f'(x)=\\frac{x\\cos x-\\sin x}{x^2} \\]\nである。$g(x)=x\\cos x-\\sin x$ とおくと，\n\\[ g'(x)=\\cos x-x\\sin x-\\cos x=-x\\sin x \\]\nで，$0\u003cx\u003c\\pi$ のとき $g'(x)\u003c0$ である。$g(x)$ は $0\\leqq x\\leqq\\pi$ で連続だからこの範囲で減少し，$g(0)=0$ より，$0\u003cx\\leqq\\pi$ のとき $g(x)\u003c0$ である。したがって $0\u003cx\\leqq\\pi$ で $f'(x)\u003c0$ となり，$f(x)$ は $0\u003cx\\leqq\\pi$ で減少する。（証明終）\n\n次に，$x>0$ のとき，方程式 $\\sin x=ax$ は $f(x)=a$ と同値である。$f(x)$ は $0\u003cx\\leqq\\pi$ で連続で減少し，\n\\[ \\lim_{x\\to+0}f(x)=1, f(\\pi)=0 \\]\nである。$0\u003ca\u003c1$ だから，中間値の定理により $f(x)=a$ を満たす $x$ が $0\u003cx\u003c\\pi$ の範囲に存在し，$f(x)$ が減少することから，それはただ $1$ つである。（証明終）\n\n■（問2）の解答\n\n$f(x)$ は減少するから，$0\u003cx\u003ct$ では $f(x)>a$ すなわち $\\sin x>ax$ であり，$t\u003cx\\leqq\\pi$ では $\\sin x\u003cax$ である（下の図）。\n\n（図は省略）\n\nよって\n\\begin{align*}\nS&=\\int_0^t(\\sin x-ax)\\,dx+\\int_t^{\\pi}(ax-\\sin x)\\,dx \\\\\n&=\\Bigl[\\,-\\cos x-\\frac{a}{2}x^2\\,\\Bigr]_0^t+\\Bigl[\\,\\frac{a}{2}x^2+\\cos x\\,\\Bigr]_t^{\\pi} \\\\\n&=\\Bigl(-\\cos t-\\frac{a}{2}t^2+1\\Bigr)+\\Bigl(\\frac{a}{2}\\pi^2-1-\\frac{a}{2}t^2-\\cos t\\Bigr)\n=-2\\cos t-a\\,t^2+\\frac{a}{2}\\pi^2\n\\end{align*}\nである。$\\sin t=at$ より $a=\\frac{\\sin t}{t}$ だから，これを代入して\n\\[ S=-2\\cos t-t\\sin t+\\frac{\\pi^2\\sin t}{2t} ……（答） \\]\n\n■（問3）の解答\n\n$a=f(t)$ であり，$f$ は $0\u003cx\\leqq\\pi$ で連続で減少して $\\lim_{x\\to+0}f(x)=1$，$f(\\pi)=0$ だから，$a$ が $0\u003ca\u003c1$ の範囲を動くとき，$t$ は $0\u003ct\u003c\\pi$ の範囲全体を動く。そこで（問2）の $S$ を $t$ の関数とみて $S(t)$ と書くと\n\\begin{align*}\nS'(t)&=2\\sin t-(\\sin t+t\\cos t)+\\frac{\\pi^2}{2}\\cdot\\frac{t\\cos t-\\sin t}{t^2} \\\\\n&=(\\sin t-t\\cos t)-\\frac{\\pi^2}{2t^2}\\,(\\sin t-t\\cos t)=(\\sin t-t\\cos t)\\cdot\\frac{2t^2-\\pi^2}{2t^2}\n\\end{align*}\nとなる。（問1）で示したように，$0\u003ct\u003c\\pi$ のとき $\\sin t-t\\cos t=-g(t)>0$ である。したがって，$S'(t)$ の符号は $2t^2-\\pi^2$ の符号と一致し，$S(t)$ の増減は次のようになる。\n\n\\[\n\\begin{array}{c||c|c|c|c|c}\nt & (0) & \\cdots & \\frac{\\pi}{\\sqrt2} & \\cdots & (\\pi) \\\\ \\hline\nS'(t) & & - & 0 & + & \\\\ \\hline\nS(t) & & \\searrow & \\text{最小} & \\nearrow &\n\\end{array}\n\\]}\nよって $S$ は $t=\\frac{\\pi}{\\sqrt2}$ のとき最小となる。このとき $\\frac{\\pi^2}{2t}=\\frac{\\pi}{\\sqrt2}=t$ だから，$S(t)$ の第 $2$ 項と第 $3$ 項は打ち消し合い，最小値は\n\\[ S\\Bigl(\\frac{\\pi}{\\sqrt2}\\Bigr)=-2\\cos\\frac{\\pi}{\\sqrt2} ……（答） \\]\n\n■ポイント\n\n・ $\\sin x=ax$ の解の個数は，$\\frac{\\sin x}{x}=a$ と変形して左辺の増減を調べる（定数を分離する）。\n・ 絶対値のついた定積分は，符号が変わる点 $t$ で区間を分ける。$a$ を消して $t$ だけの式にすると，微分が簡単になる。\n・ $S'(t)$ は $\\sin t-t\\cos t$ でくくれる。この式の符号は（問1）で調べた $g(x)$ の符号そのものである。\n・ $\\frac{\\pi}{2}\u003c\\frac{\\pi}{\\sqrt2}\u003c\\pi$ だから $\\cos\\frac{\\pi}{\\sqrt2}\u003c0$ で，最小値は正の数（約 $1.21$）である。\n\n■よくある失点\n\n・ $S$ を $a$ で微分しようとして，$t$ が $a$ の関数であるために計算が進まなくなる。$t$ を変数にとる。\n・ $t$ の動く範囲が $0\u003ct\u003c\\pi$ であることを確かめない。\n・ 最小値を求めるとき，$t\\sin t$ の項が消えることに気づかず，複雑な式のまま答える。","rubric":"（問1）$16$ 点（減少することの証明 $8$ 点，解がただ $1$ つであること $8$ 点）／（問2）$14$ 点（符号の判定と立式 $6$ 点，計算 $8$ 点）／（問3）$20$ 点（$t$ の範囲 $4$ 点，$S'(t)$ $8$ 点，増減と最小値 $8$ 点）"},{"kai":4,"q":1,"field":"平面ベクトル（数学C）","level":"標準","max":[15,13,22],"problem":"平面上に三角形 $\\mathrm{OAB}$ があり，$\\mathrm{OA}=3$，$\\mathrm{OB}=2$，$\\angle\\mathrm{AOB}=60^\\circ$ である。$\\vec{a}=\\overrightarrow{\\mathrm{OA}}$，$\\vec{b}=\\overrightarrow{\\mathrm{OB}}$ とおく。以下の問いに答えよ。\n\n（問1） 三角形 $\\mathrm{OAB}$ の外心を $\\mathrm{C}$ とする。$\\overrightarrow{\\mathrm{OC}}$ を $\\vec{a}$，$\\vec{b}$ を用いて表せ。\n\n（問2） 辺 $\\mathrm{AB}$ の中点を $\\mathrm{M}$ とする。平面上の任意の点 $\\mathrm{P}$ に対して\n\\[ \\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}=\\bigl|\\overrightarrow{\\mathrm{PM}}\\bigr|^{2}-\\frac74 \\]\nが成り立つことを示せ。\n\n（問3） 点 $\\mathrm{P}$ が三角形 $\\mathrm{OAB}$ の外接円の周上を動くとき，内積 $\\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}$ の最大値と最小値を求めよ。また，最大値をとるときの $\\overrightarrow{\\mathrm{OP}}$ を $\\vec{a}$，$\\vec{b}$ を用いて表せ。","solution":"条件から，$|\\vec{a}|=3$，$|\\vec{b}|=2$，$\\vec{a}\\cdot\\vec{b}=3\\cdot2\\cdot\\cos60^\\circ=3$ である。\n\n■（問1）の解答\n\n$\\mathrm{C}$ は外心だから $\\mathrm{OC}=\\mathrm{AC}=\\mathrm{BC}$ である。$\\bigl|\\overrightarrow{\\mathrm{AC}}\\bigr|^2=\\bigl|\\overrightarrow{\\mathrm{OC}}-\\vec{a}\\bigr|^2=\\bigl|\\overrightarrow{\\mathrm{OC}}\\bigr|^2-2\\,\\overrightarrow{\\mathrm{OC}}\\cdot\\vec{a}+|\\vec{a}|^2$ だから，$\\mathrm{OC}=\\mathrm{AC}$ であることは $2\\,\\overrightarrow{\\mathrm{OC}}\\cdot\\vec{a}=|\\vec{a}|^2$ と同値である。$\\mathrm{OC}=\\mathrm{BC}$ についても同様だから\n\\[ \\overrightarrow{\\mathrm{OC}}\\cdot\\vec{a}=\\frac12\\,|\\vec{a}|^2=\\frac92\\ \\ \\cdots\\cdots\\text{①}, \\overrightarrow{\\mathrm{OC}}\\cdot\\vec{b}=\\frac12\\,|\\vec{b}|^2=2\\ \\ \\cdots\\cdots\\text{②} \\]\nが成り立つ。$\\overrightarrow{\\mathrm{OC}}=s\\,\\vec{a}+t\\,\\vec{b}$（$s$，$t$ は実数）とおくと\n\\[ \\overrightarrow{\\mathrm{OC}}\\cdot\\vec{a}=s\\,|\\vec{a}|^2+t\\,\\vec{a}\\cdot\\vec{b}=9s+3t, \\overrightarrow{\\mathrm{OC}}\\cdot\\vec{b}=s\\,\\vec{a}\\cdot\\vec{b}+t\\,|\\vec{b}|^2=3s+4t \\]\nだから，①，②より $9s+3t=\\frac92$，$3s+4t=2$ となる。これを解いて $s=\\frac49$，$t=\\frac16$ を得る。よって\n\\[ \\overrightarrow{\\mathrm{OC}}=\\frac49\\,\\vec{a}+\\frac16\\,\\vec{b} ……（答） \\]\n\n■（問2）の解答\n\n$\\mathrm{M}$ は辺 $\\mathrm{AB}$ の中点だから，$\\overrightarrow{\\mathrm{MB}}=-\\overrightarrow{\\mathrm{MA}}$ である。よって\n\\[ \\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}=\\bigl(\\overrightarrow{\\mathrm{PM}}+\\overrightarrow{\\mathrm{MA}}\\bigr)\\cdot\\bigl(\\overrightarrow{\\mathrm{PM}}+\\overrightarrow{\\mathrm{MB}}\\bigr)=\\bigl(\\overrightarrow{\\mathrm{PM}}+\\overrightarrow{\\mathrm{MA}}\\bigr)\\cdot\\bigl(\\overrightarrow{\\mathrm{PM}}-\\overrightarrow{\\mathrm{MA}}\\bigr)=\\bigl|\\overrightarrow{\\mathrm{PM}}\\bigr|^2-\\bigl|\\overrightarrow{\\mathrm{MA}}\\bigr|^2 \\]\nとなる。ここで\n\\[ \\bigl|\\overrightarrow{\\mathrm{AB}}\\bigr|^2=|\\vec{b}-\\vec{a}|^2=|\\vec{b}|^2-2\\,\\vec{a}\\cdot\\vec{b}+|\\vec{a}|^2=4-6+9=7 \\]\nだから，$\\bigl|\\overrightarrow{\\mathrm{MA}}\\bigr|^2=\\frac14\\,\\bigl|\\overrightarrow{\\mathrm{AB}}\\bigr|^2=\\frac74$ である。したがって，任意の点 $\\mathrm{P}$ に対して\n\\[ \\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}=\\bigl|\\overrightarrow{\\mathrm{PM}}\\bigr|^{2}-\\frac74 \\]\nが成り立つ。（証明終）\n\n■（問3）の解答\n\n外接円の半径を $R$ とする。$\\mathrm{O}$ は外接円上にあるから $R=\\mathrm{OC}$ であり，①，②を用いると\n\\[ R^2=\\bigl|\\overrightarrow{\\mathrm{OC}}\\bigr|^2=\\overrightarrow{\\mathrm{OC}}\\cdot\\Bigl(\\frac49\\,\\vec{a}+\\frac16\\,\\vec{b}\\Bigr)=\\frac49\\cdot\\frac92+\\frac16\\cdot2=\\frac73 \\]\nである。次に，$\\mathrm{CA}=\\mathrm{CB}$ より $\\bigl|\\overrightarrow{\\mathrm{CM}}+\\overrightarrow{\\mathrm{MA}}\\bigr|^2=\\bigl|\\overrightarrow{\\mathrm{CM}}-\\overrightarrow{\\mathrm{MA}}\\bigr|^2$ だから，$\\overrightarrow{\\mathrm{CM}}\\cdot\\overrightarrow{\\mathrm{MA}}=0$ である。よって\n\\[ R^2=\\bigl|\\overrightarrow{\\mathrm{CA}}\\bigr|^2=\\bigl|\\overrightarrow{\\mathrm{CM}}+\\overrightarrow{\\mathrm{MA}}\\bigr|^2=\\bigl|\\overrightarrow{\\mathrm{CM}}\\bigr|^2+\\bigl|\\overrightarrow{\\mathrm{MA}}\\bigr|^2, \\bigl|\\overrightarrow{\\mathrm{CM}}\\bigr|^2=\\frac73-\\frac74=\\frac{7}{12} \\]\nとなる。すなわち\n\\[ R=\\sqrt{\\frac73}=\\frac{\\sqrt{21}}{3}, \\mathrm{CM}=\\sqrt{\\frac{7}{12}}=\\frac{\\sqrt{21}}{6}=\\frac{R}{2} \\]\nである。\n\n点 $\\mathrm{P}$ が外接円の周上を動くとき，$\\mathrm{CP}=R$ である。$3$ 点 $\\mathrm{C}$，$\\mathrm{M}$，$\\mathrm{P}$ について\n\\[ \\mathrm{CP}-\\mathrm{CM}\\leqq\\mathrm{PM}\\leqq\\mathrm{CP}+\\mathrm{CM} \\text{すなわち} \\frac{R}{2}\\leqq\\mathrm{PM}\\leqq\\frac{3R}{2} \\]\nが成り立つ。右側の等号は，$\\mathrm{C}$ が線分 $\\mathrm{PM}$ 上にあるときに成り立ち，左側の等号は，$\\mathrm{M}$ が線分 $\\mathrm{CP}$ 上にあるときに成り立つ。$\\mathrm{CM}\u003cR$ より $\\mathrm{M}$ は外接円の内部にあるから，どちらの場合も，そのような点 $\\mathrm{P}$ が外接円の周上にある（右の図の $\\mathrm{P}_1$，$\\mathrm{P}_2$）。\n\n（図は省略） \n{ $\\mathrm{P}_1$ で最大，$\\mathrm{P}_2$ で最小になる}\n\nしたがって，（問2）より，$\\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}$ の最大値と最小値は\n\\[ \\text{最大値}\\ \\ \\Bigl(\\frac{3R}{2}\\Bigr)^{2}-\\frac74=\\frac94\\cdot\\frac73-\\frac74=\\frac72, \\text{最小値}\\ \\ \\Bigl(\\frac{R}{2}\\Bigr)^{2}-\\frac74=\\frac14\\cdot\\frac73-\\frac74=-\\frac76 ……（答） \\]\n\n最大値をとるとき，$\\overrightarrow{\\mathrm{CP}}$ は $\\overrightarrow{\\mathrm{CM}}$ と逆向きである。$\\mathrm{CP}=R=2\\,\\mathrm{CM}$ だから，$\\overrightarrow{\\mathrm{CP}}=-2\\,\\overrightarrow{\\mathrm{CM}}$ となる。これと $\\overrightarrow{\\mathrm{OM}}=\\frac{\\vec{a}+\\vec{b}}{2}$ から\n\\begin{align*}\n\\overrightarrow{\\mathrm{OP}}&=\\overrightarrow{\\mathrm{OC}}+\\overrightarrow{\\mathrm{CP}}=\\overrightarrow{\\mathrm{OC}}-2\\,\\bigl(\\overrightarrow{\\mathrm{OM}}-\\overrightarrow{\\mathrm{OC}}\\bigr)=3\\,\\overrightarrow{\\mathrm{OC}}-2\\,\\overrightarrow{\\mathrm{OM}} \\\\\n&=\\Bigl(\\frac43\\,\\vec{a}+\\frac12\\,\\vec{b}\\Bigr)-(\\vec{a}+\\vec{b})=\\frac13\\,\\vec{a}-\\frac12\\,\\vec{b} ……（答）\n\\end{align*}\n\n■ポイント\n\n・ 外心は「$3$ つの頂点から等しい距離にある点」である。$\\mathrm{O}$ を始点にとると，この条件は $\\overrightarrow{\\mathrm{OC}}\\cdot\\vec{a}=\\frac12|\\vec{a}|^2$，$\\overrightarrow{\\mathrm{OC}}\\cdot\\vec{b}=\\frac12|\\vec{b}|^2$ という内積の式になる。\n・ $\\overrightarrow{\\mathrm{PA}}\\cdot\\overrightarrow{\\mathrm{PB}}=\\mathrm{PM}^2-\\mathrm{MA}^2$ は，内積を「中点 $\\mathrm{M}$ からの距離」に直す式である。これで，内積の最大・最小が，定点 $\\mathrm{M}$ と円周上の点 $\\mathrm{P}$ との距離の最大・最小に置きかわる。\n・ 円周上の点と定点との距離は，その定点と中心を通る直線が円と交わる $2$ 点で最大・最小になる。\n・ 検算：$\\mathrm{O}$ も外接円上の点で，$\\overrightarrow{\\mathrm{OA}}\\cdot\\overrightarrow{\\mathrm{OB}}=3$ は $-\\frac76$ と $\\frac72$ の間にある。（問2）の等式でも，$\\mathrm{OM}^2-\\frac74$ は $\\frac{19}{4}-\\frac74=3$ となって合う。\n\n■よくある失点\n\n・ $\\vec{a}\\cdot\\vec{b}$ を $3\\cdot2=6$ とする（$\\cos60^\\circ$ を掛け忘れる）。\n・ （問3）で，$\\mathrm{P}$ の位置を角度で表して計算を始め，式が長くなって最大値をとる点を決められなくなる。\n・ 最大値をとる点の向きを逆にとり，$2\\,\\overrightarrow{\\mathrm{OM}}-\\overrightarrow{\\mathrm{OC}}=\\frac59\\,\\vec{a}+\\frac56\\,\\vec{b}$ と答える（これは最小値をとる点である）。","rubric":"（問1）$15$ 点（①，②の導出 $8$ 点，答 $7$ 点）／（問2）$13$ 点／（問3）$22$ 点（$R^2$ と $\\mathrm{CM}^2$ $7$ 点，最大値・最小値 各 $5$ 点，$\\overrightarrow{\\mathrm{OP}}$ $5$ 点）"},{"kai":4,"q":2,"field":"確率・期待値 × 極限（数学A・Ⅲ）","level":"標準","max":[16,16,18],"problem":"$n$ を自然数とする。$1$ 個のさいころを $n$ 回投げ，出た目の最大値を $M$，最小値を $m$ とする。ただし，$n=1$ のときは，出た目を $M$ とし，$m=M$ とする。以下の問いに答えよ。\n\n（問1） $k=1,\\,2,\\,\\cdots,\\,6$ に対して，$M\\leqq k$ となる確率を求めよ。また，$M$ の期待値を求めよ。\n\n（問2） $M-m=5$ となる確率を $p_n$ とする。$p_n$ を求めよ。また，次の無限級数の和を求めよ。\n\\[ \\sum_{n=1}^{\\infty}(1-p_n) \\]\n\n（問3） $M$ の期待値から $m$ の期待値を引いた値を $d_n$ とする。次の極限値を求めよ。\n\\[ \\lim_{n\\to\\infty}\\Bigl(\\frac65\\Bigr)^{n}(5-d_n) \\]","solution":"以下，事象 $E$ が起こる確率を $P(E)$ と書く。\n\n■（問1）の解答\n\n$M\\leqq k$ となるのは，$n$ 回とも $k$ 以下の目が出るときだから\n\\[ P(M\\leqq k)=\\Bigl(\\frac{k}{6}\\Bigr)^{n} ……（答） \\]\nこの式は $k=0$ のときも成り立つ（両辺とも $0$ である）。$M=k$ となる確率は，$P(M\\leqq k)$ から $P(M\\leqq k-1)$ を引いたものだから，$k=1,\\,2,\\,\\cdots,\\,6$ に対して\n\\[ P(M=k)=\\Bigl(\\frac{k}{6}\\Bigr)^{n}-\\Bigl(\\frac{k-1}{6}\\Bigr)^{n}=\\frac{k^n-(k-1)^n}{6^n} \\]\nである。よって，$M$ の期待値は $\\frac{1}{6^n}\\sum_{k=1}^{6}k\\,\\bigl\\{k^n-(k-1)^n\\bigr\\}$ である。この和を書き並べると\n\\begin{align*}\n&1\\cdot1^n+2\\,(2^n-1^n)+3\\,(3^n-2^n)+4\\,(4^n-3^n)+5\\,(5^n-4^n)+6\\,(6^n-5^n) \\\\\n& =6\\cdot6^n-(1^n+2^n+3^n+4^n+5^n)\n\\end{align*}\nとなる（たとえば $2^n$ の係数は $2-3=-1$ である）。したがって，$s_n=\\frac{1+2^n+3^n+4^n+5^n}{6^n}$ とおくと，$M$ の期待値は\n\\[ 6-s_n=6-\\frac{1+2^n+3^n+4^n+5^n}{6^n} ……（答） \\]\n\n■（問2）の解答\n\nさいころの目は $1$ 以上 $6$ 以下だから，$M-m=5$ となるのは $M=6$ かつ $m=1$ のとき，すなわち，$1$ の目と $6$ の目がどちらも少なくとも $1$ 回出るときである。この余事象は「$1$ の目が $1$ 回も出ない，または，$6$ の目が $1$ 回も出ない」である。\n\n$1$ の目が $1$ 回も出ない確率は $\\bigl(\\frac56\\bigr)^n$，$6$ の目が $1$ 回も出ない確率も $\\bigl(\\frac56\\bigr)^n$，$1$ の目も $6$ の目も $1$ 回も出ない確率は $\\bigl(\\frac46\\bigr)^n$ だから\n\\[ 1-p_n=\\Bigl(\\frac56\\Bigr)^{n}+\\Bigl(\\frac56\\Bigr)^{n}-\\Bigl(\\frac46\\Bigr)^{n} \\text{よって} p_n=1-2\\,\\Bigl(\\frac56\\Bigr)^{n}+\\Bigl(\\frac23\\Bigr)^{n} ……（答） \\]\n（$n=1$ のとき $p_1=1-\\frac53+\\frac23=0$ となり，$M=m$ であることと合う。）\n\n次に，$1-p_n=2\\,\\bigl(\\frac56\\bigr)^n-\\bigl(\\frac23\\bigr)^n$ である。無限等比級数 $\\sum_{n=1}^{\\infty}\\Bigl(\\frac56\\Bigr)^{n}$，$\\sum_{n=1}^{\\infty}\\Bigl(\\frac23\\Bigr)^{n}$ は，公比の絶対値が $1$ より小さいからどちらも収束し，その和はそれぞれ $\\frac{\\frac56}{1-\\frac56}=5$，$\\frac{\\frac23}{1-\\frac23}=2$ である。したがって\n\\[ \\sum_{n=1}^{\\infty}(1-p_n)=2\\cdot5-2=8 ……（答） \\]\n\n■（問3）の解答\n\n$k=1,\\,2,\\,\\cdots,\\,6$ に対して，$m\\geqq k$ となるのは，$n$ 回とも $k$ 以上の目（$7-k$ 通り）が出るときだから，$P(m\\geqq k)=\\Bigl(\\frac{7-k}{6}\\Bigr)^{n}$ である。この式は $k=7$ のときも成り立つ。よって\n\\[ P(m=k)=P(m\\geqq k)-P(m\\geqq k+1)=\\frac{(7-k)^n-(6-k)^n}{6^n} \\]\nであり，$m$ の期待値は $\\frac{1}{6^n}\\sum_{k=1}^{6}k\\,\\bigl\\{(7-k)^n-(6-k)^n\\bigr\\}$ である。この和を書き並べると\n\\begin{align*}\n&1\\,(6^n-5^n)+2\\,(5^n-4^n)+3\\,(4^n-3^n)+4\\,(3^n-2^n)+5\\,(2^n-1^n)+6\\cdot1^n \\\\\n& =6^n+5^n+4^n+3^n+2^n+1^n\n\\end{align*}\nとなるから，$m$ の期待値は $1+s_n$ である。（問1）の結果と合わせて\n\\[ d_n=(6-s_n)-(1+s_n)=5-2s_n \\]\nとなる。したがって\n\\[ \\Bigl(\\frac65\\Bigr)^{n}(5-d_n)=2\\,\\Bigl(\\frac65\\Bigr)^{n}s_n=\\frac{2\\,(1+2^n+3^n+4^n+5^n)}{5^n}=2\\,\\Bigl\\{\\Bigl(\\frac15\\Bigr)^{n}+\\Bigl(\\frac25\\Bigr)^{n}+\\Bigl(\\frac35\\Bigr)^{n}+\\Bigl(\\frac45\\Bigr)^{n}+1\\Bigr\\} \\]\nであり，$n\\to\\infty$ のとき $\\bigl(\\frac15\\bigr)^n$，$\\bigl(\\frac25\\bigr)^n$，$\\bigl(\\frac35\\bigr)^n$，$\\bigl(\\frac45\\bigr)^n$ はすべて $0$ に収束するから\n\\[ \\lim_{n\\to\\infty}\\Bigl(\\frac65\\Bigr)^{n}(5-d_n)=2 ……（答） \\]\n\n■ポイント\n\n・ 最大値は「$M\\leqq k$」，最小値は「$m\\geqq k$」の確率から始める。「ちょうど $k$」となる確率は，その差である。\n・ 期待値の和は，書き並べると同じ $k^n$ が $2$ か所に現れ，係数の差が $1$ になってまとまる。$n=1$ のとき $M$ の期待値は $6-\\frac{15}{6}=\\frac72$（さいころ $1$ 個の目の期待値）となり，検算になる。\n・ 各回の目 $x$ を $7-x$ に置きかえると，最大値と最小値が入れかわる。このことから，$m$ の期待値は $7-(M\\ \\text{の期待値})$ になる。（問3）で求めた $1+s_n$ はこれと合っている。\n・ $1-p_n$ は，$n$ 回投げても $1$ の目と $6$ の目がまだそろっていない確率である。（問2）の和 $8$ に $1$ を加えた $9$ は，$1$ の目と $6$ の目がそろうまでに投げる回数の期待値にあたる（発展）。\n\n■よくある失点\n\n・ $M=k$ となる確率を $\\bigl(\\frac{k}{6}\\bigr)^n$ とする（「$k$ 以下」と「ちょうど $k$」を混同する）。\n・ （問2）の余事象で，$1$ の目も $6$ の目も出ない場合を $2$ 回数えたままにし，$p_n=1-2\\bigl(\\frac56\\bigr)^n$ とする。\n・ （問3）で，$\\bigl(\\frac65\\bigr)^n$ を掛けたあとに $\\bigl(\\frac55\\bigr)^n=1$ の項が残ることを見落とし，極限値を $0$ とする。","rubric":"（問1）$16$ 点（確率 $4$ 点，期待値 $12$ 点）／（問2）$16$ 点（$p_n$ $10$ 点，級数の和 $6$ 点）／（問3）$18$ 点（$m$ の期待値 $9$ 点，極限 $9$ 点）"},{"kai":4,"q":3,"field":"空間座標 × 体積（数学C・Ⅲ）","level":"標準〜やや難","max":[10,20,20],"problem":"座標空間に $3$ 点 $\\mathrm{A}(1,\\,-1,\\,0)$，$\\mathrm{B}(1,\\,1,\\,0)$，$\\mathrm{C}(0,\\,1,\\,1)$ がある。$t$ を $0\\leqq t\u003c1$ を満たす実数とし，平面 $z=t$ と線分 $\\mathrm{AC}$，線分 $\\mathrm{BC}$ との交点を，それぞれ $\\mathrm{P}$，$\\mathrm{Q}$ とする。以下の問いに答えよ。\n\n（問1） $\\mathrm{P}$，$\\mathrm{Q}$ の座標を，$t$ を用いて表せ。\n\n（問2） 点 $\\mathrm{R}$ が線分 $\\mathrm{PQ}$ 上を動くとき，$\\mathrm{R}$ と $z$ 軸との距離の最大値と最小値を，それぞれ $t$ を用いて表せ。\n\n（問3） 三角形 $\\mathrm{ABC}$ を $z$ 軸のまわりに $1$ 回転させるとき，三角形 $\\mathrm{ABC}$ の周および内部が通過する部分の体積を求めよ。","solution":"■（問1）の解答\n\n$\\overrightarrow{\\mathrm{AC}}=(-1,\\,2,\\,1)$ だから，線分 $\\mathrm{AC}$ 上の点は，$0\\leqq s\\leqq1$ を満たす実数 $s$ を用いて\n\\[ (1,\\,-1,\\,0)+s\\,(-1,\\,2,\\,1)=(1-s,\\ 2s-1,\\ s) \\]\nと表せる。この点の $z$ 座標が $t$ になるのは $s=t$ のときである。同様に，$\\overrightarrow{\\mathrm{BC}}=(-1,\\,0,\\,1)$ だから，線分 $\\mathrm{BC}$ 上の点は $(1-s,\\ 1,\\ s)$ と表せて，$z$ 座標が $t$ になるのは $s=t$ のときである。よって\n\\[ \\mathrm{P}(1-t,\\ 2t-1,\\ t), \\mathrm{Q}(1-t,\\ 1,\\ t) ……（答） \\]\n\n■（問2）の解答\n\n$\\mathrm{P}$ と $\\mathrm{Q}$ は $x$ 座標と $z$ 座標がそれぞれ等しいから，線分 $\\mathrm{PQ}$ 上の点 $\\mathrm{R}$ は\n\\[ \\mathrm{R}(1-t,\\ y,\\ t) (2t-1\\leqq y\\leqq1) \\]\nと表せる。平面 $z=t$ と $z$ 軸との交点を $\\mathrm{K}(0,\\,0,\\,t)$ とすると，$\\mathrm{R}$ と $z$ 軸との距離は $\\mathrm{KR}$ であり\n\\[ \\mathrm{KR}^2=(1-t)^2+y^2 \\]\nである。よって，$\\mathrm{KR}$ が最大・最小になるのは，$y^2$ が最大・最小になるときである。\n\n$0\\leqq t\u003c1$ より $-1\\leqq2t-1\u003c1$ だから，$2t-1\\leqq y\\leqq1$ のとき $y^2\\leqq1$ であり，$y=1$ のとき $y^2=1$ となる。よって，距離の最大値は\n\\[ \\sqrt{(1-t)^2+1}=\\sqrt{t^2-2t+2} ……（答） \\]\n\n最小値は，$y=0$ が $2t-1\\leqq y\\leqq1$ の範囲に入るかどうかで分かれる。\n\n・[(i)] $0\\leqq t\\leqq\\frac12$ のとき。$2t-1\\leqq0$ だから $y=0$ をとることができ，$y^2$ の最小値は $0$ である。\n・[(ii)] $\\frac12\u003ct\u003c1$ のとき。$0\u003c2t-1\\leqq y$ だから，$y^2$ は $y=2t-1$ のとき最小値 $(2t-1)^2$ をとる。\n\nよって，距離の最小値は\n\\[ 0\\leqq t\\leqq\\frac12\\ \\text{のとき}\\ \\ 1-t, \\frac12\u003ct\u003c1\\ \\text{のとき}\\ \\ \\sqrt{(1-t)^2+(2t-1)^2}=\\sqrt{5t^2-6t+2} ……（答） \\]\n\n（図は省略） \n{ 平面 $z=t$ 上の線分 $\\mathrm{PQ}$。破線が最大の距離，灰色の太線が最小の距離を表す。}\n\n■（問3）の解答\n\n三角形 $\\mathrm{ABC}$ の周および内部を $T$ とする。$T$ は，辺 $\\mathrm{AB}$ 上の点 $\\mathrm{D}$ と点 $\\mathrm{C}$ を結ぶ線分 $\\mathrm{DC}$ を集めたものである。$\\mathrm{D}$ の $z$ 座標は $0$，$\\mathrm{C}$ の $z$ 座標は $1$ だから，$0\\leqq t\u003c1$ のとき，線分 $\\mathrm{DC}$ は平面 $z=t$ とただ $1$ 点で交わる。$\\mathrm{D}$ が $\\mathrm{A}$ から $\\mathrm{B}$ まで動くと，この交点は $\\mathrm{P}$ から $\\mathrm{Q}$ まで線分 $\\mathrm{PQ}$ 上を動く。よって，$T$ を平面 $z=t$ で切った切り口は線分 $\\mathrm{PQ}$ である。\n\n$T$ が通過する部分を平面 $z=t$ で切った切り口は，線分 $\\mathrm{PQ}$ を点 $\\mathrm{K}$ のまわりに $1$ 回転させてできる図形である。$\\mathrm{R}$ が線分 $\\mathrm{PQ}$ 上を動くとき，$\\mathrm{KR}$ は最小値から最大値までのすべての値をとるから，この図形は，$\\mathrm{K}$ を中心とする $2$ つの円（半径が（問2）の最大値の円と，最小値の円）にはさまれた部分である。その面積を $S(t)$ とすると，（問2）より\n\\begin{align*}\n0\\leqq t\\leqq\\frac12\\ \\text{のとき} S(t)&=\\pi\\,\\bigl\\{(1-t)^2+1\\bigr\\}-\\pi\\,(1-t)^2=\\pi, \\\\\n\\frac12\\leqq t\u003c1\\ \\text{のとき} S(t)&=\\pi\\,\\bigl\\{(1-t)^2+1\\bigr\\}-\\pi\\,\\bigl\\{(1-t)^2+(2t-1)^2\\bigr\\}=4\\pi\\,t\\,(1-t)\n\\end{align*}\nである。求める体積を $V$ とすると\n\\begin{align*}\nV&=\\int_0^{\\frac12}\\pi\\,dt+\\int_{\\frac12}^{1}4\\pi\\,t\\,(1-t)\\,dt\n=\\frac{\\pi}{2}+4\\pi\\,\\Bigl[\\,\\frac{t^2}{2}-\\frac{t^3}{3}\\,\\Bigr]_{\\frac12}^{1} \\\\\n&=\\frac{\\pi}{2}+4\\pi\\,\\Bigl\\{\\Bigl(\\frac12-\\frac13\\Bigr)-\\Bigl(\\frac18-\\frac{1}{24}\\Bigr)\\Bigr\\}\n=\\frac{\\pi}{2}+4\\pi\\cdot\\frac{1}{12}=\\frac56\\,\\pi ……（答）\n\\end{align*}\n\n■ポイント\n\n・ 回転体の体積は，回転軸に垂直な平面で「先に切ってから回す」。切り口が線分のとき，回してできる図形は $2$ つの円にはさまれた部分になり，その面積は $\\pi\\,\\{(\\text{最大の距離})^2-(\\text{最小の距離})^2\\}$ である。\n・ 軸に最も近い点は，$\\mathrm{K}$ から直線 $\\mathrm{PQ}$ に下ろした垂線の足 $\\mathrm{H}(1-t,\\,0,\\,t)$ が線分上にあれば $\\mathrm{H}$，なければ線分の端点である。この問題では $t=\\frac12$ のとき $\\mathrm{P}$ が $\\mathrm{H}$ に重なり，そこが場合分けの境目になる。\n・ $0\\leqq t\\leqq\\frac12$ では $S(t)=\\pi$ で一定になる。三平方の定理から $\\mathrm{KQ}^2-\\mathrm{KH}^2=\\mathrm{HQ}^2=1$ となるためである。\n\n■よくある失点\n\n・ 最小の距離をいつも端点 $\\mathrm{P}$ でとると考えて場合分けをせず，$\\int_0^1 4\\pi\\,t\\,(1-t)\\,dt=\\frac23\\,\\pi$ と答える。\n・ 切り口を半径が最大値の円とし，内側を除かずに $\\int_0^1\\pi\\,\\bigl\\{(1-t)^2+1\\bigr\\}\\,dt=\\frac43\\,\\pi$ と答える。\n・ $\\mathrm{P}$ の $y$ 座標 $2t-1$ の符号が $t=\\frac12$ で変わることを確かめない。","rubric":"（問1）$10$ 点（各 $5$ 点）／（問2）$20$ 点（最大値 $6$ 点，最小値 $14$ 点）／（問3）$20$ 点（切り口の図形の説明 $4$ 点，$S(t)$ $8$ 点，積分 $8$ 点）"},{"kai":4,"q":4,"field":"区分求積法 × 定積分と不等式（数学Ⅲ）","level":"やや難","max":[12,18,20],"problem":"自然数 $n$ に対して\n\\[ a_n=\\sum_{k=1}^{n}\\frac{1}{n+k}=\\frac{1}{n+1}+\\frac{1}{n+2}+\\cdots+\\frac{1}{2n} \\]\nとおく。以下の問いに答えよ。ただし，$\\log$ は自然対数を表す。\n\n（問1） 極限値 $\\lim_{n\\to\\infty}a_n$ を求めよ。\n\n（問2） $m$ を $2$ 以上の自然数とするとき，不等式\n\\[ \\frac{1}{2m^{2}}\u003c\\int_{m-1}^{m}\\frac{dx}{x}-\\frac1m\u003c\\frac{1}{2m(m-1)} \\]\nが成り立つことを示せ。\n\n（問3） 極限値 $\\lim_{n\\to\\infty}n\\,(\\log2-a_n)$ を求めよ。","solution":"■（問1）の解答\n\n$a_n=\\frac1n\\sum_{k=1}^{n}\\frac{1}{1+\\frac{k}{n}}$ と変形できるから，区分求積法により\n\\[ \\lim_{n\\to\\infty}a_n=\\int_0^1\\frac{dx}{1+x}=\\Bigl[\\,\\log(1+x)\\,\\Bigr]_0^1=\\log2 ……（答） \\]\n\n■（問2）の解答\n\n$\\int_{m-1}^{m}\\frac1m\\,dx=\\frac1m$ だから\n\\[ \\int_{m-1}^{m}\\frac{dx}{x}-\\frac1m=\\int_{m-1}^{m}\\Bigl(\\frac1x-\\frac1m\\Bigr)\\,dx=\\int_{m-1}^{m}\\frac{m-x}{mx}\\,dx \\cdots\\cdots\\text{①} \\]\nである。$m-1\u003cx\u003cm$ のとき，$m-x>0$ であり，$m(m-1)\u003cmx\u003cm^2$ だから\n\\[ \\frac{m-x}{m^2}\u003c\\frac{m-x}{mx}\u003c\\frac{m-x}{m(m-1)} \\]\nが成り立つ。$3$ つの関数はどれも $m-1\\leqq x\\leqq m$ で連続だから，この区間で積分して\n\\[ \\frac{1}{m^2}\\int_{m-1}^{m}(m-x)\\,dx\u003c\\int_{m-1}^{m}\\frac{m-x}{mx}\\,dx\u003c\\frac{1}{m(m-1)}\\int_{m-1}^{m}(m-x)\\,dx \\]\nを得る。\n\n ここで\n\\[ \\int_{m-1}^{m}(m-x)\\,dx=\\Bigl[\\,-\\frac{(m-x)^2}{2}\\,\\Bigr]_{m-1}^{m}=\\frac12 \\]\nだから，①と合わせて\n\\[ \\frac{1}{2m^{2}}\u003c\\int_{m-1}^{m}\\frac{dx}{x}-\\frac1m\u003c\\frac{1}{2m(m-1)} \\]\nが成り立つ。（証明終）\n\n{ 右の図で，灰色の部分の面積が $\\int_{m-1}^{m}\\frac{dx}{x}-\\frac1m$ である。}\n\n（図は省略）\n\n■（問3）の解答\n\n$\\log2=\\log2n-\\log n$ であり，積分区間を幅 $1$ の区間に分けると\n\\[ \\log2=\\int_{n}^{2n}\\frac{dx}{x}=\\sum_{m=n+1}^{2n}\\int_{m-1}^{m}\\frac{dx}{x} \\]\nとなる。また，$a_n$ の定義の式で $n+k=m$ とおくと，$a_n=\\sum_{m=n+1}^{2n}\\frac1m$ である。よって\n\\[ \\log2-a_n=\\sum_{m=n+1}^{2n}\\Bigl(\\int_{m-1}^{m}\\frac{dx}{x}-\\frac1m\\Bigr) \\]\nである。$m\\geqq n+1\\geqq2$ だから，各項に（問2）の不等式を使うことができて\n\\[ \\sum_{m=n+1}^{2n}\\frac{1}{2m^2}\u003c\\log2-a_n\u003c\\sum_{m=n+1}^{2n}\\frac{1}{2m(m-1)} \\cdots\\cdots\\text{②} \\]\nを得る。②の右辺は\n\\[ \\sum_{m=n+1}^{2n}\\frac{1}{2m(m-1)}=\\frac12\\sum_{m=n+1}^{2n}\\Bigl(\\frac{1}{m-1}-\\frac1m\\Bigr)=\\frac12\\,\\Bigl(\\frac1n-\\frac{1}{2n}\\Bigr)=\\frac{1}{4n} \\]\nである。②の左辺は，$\\frac{1}{m^2}>\\frac{1}{m(m+1)}$ を用いると\n\\[ \\sum_{m=n+1}^{2n}\\frac{1}{2m^2}>\\frac12\\sum_{m=n+1}^{2n}\\Bigl(\\frac1m-\\frac{1}{m+1}\\Bigr)=\\frac12\\,\\Bigl(\\frac{1}{n+1}-\\frac{1}{2n+1}\\Bigr)=\\frac{n}{2(n+1)(2n+1)} \\]\nとなる。したがって\n\\[ \\frac{n^2}{2(n+1)(2n+1)}\u003cn\\,(\\log2-a_n)\u003c\\frac14 \\]\nが成り立つ。$n\\to\\infty$ のとき $\\frac{n^2}{2(n+1)(2n+1)}=\\frac{1}{2\\,\\bigl(1+\\frac1n\\bigr)\\bigl(2+\\frac1n\\bigr)}\\to\\frac14$ だから，はさみうちの原理により\n\\[ \\lim_{n\\to\\infty}n\\,(\\log2-a_n)=\\frac14 ……（答） \\]\n\n■ポイント\n\n・ （問2）の $3$ つの式は，（問2）の図の面積である。曲線 $y=\\frac1x$ は下に凸だから，$x=m$ における接線は曲線の下側に，両端を結ぶ弦は曲線の上側にある。直線 $y=\\frac1m$ より上の部分の面積を比べると，（問2）の不等式になる。\n・ （問3）は，$\\log2$ を幅 $1$ の区間の定積分の和に分けて，$a_n$ の各項 $\\frac1m$ と組にする。評価に使う和は，部分分数に分けると途中の項が消える形にしておく。\n・ ②の左辺は，区分求積法でも処理できる。$n\\to\\infty$ のとき\n\n $ n\\sum_{m=n+1}^{2n}\\frac{1}{2m^2}=\\frac12\\cdot\\frac1n\\sum_{k=1}^{n}\\frac{1}{\\bigl(1+\\frac{k}{n}\\bigr)^2}\\ \\longrightarrow\\ \\frac12\\int_0^1\\frac{dx}{(1+x)^2}=\\frac14$\n\nとなる。\n・ 結果は，$n$ が大きいとき $a_n$ がほぼ $\\log2-\\frac{1}{4n}$ であることを表している。実際，$n=100$ のとき $\\log2-a_{100}=0.002493\\cdots$ で，$\\frac{1}{400}=0.0025$ に近い。\n\n■よくある失点\n\n・ （問2）で，分母の大小と分数の大小を取り違える。$m-1\u003cx\u003cm$ のとき $\\frac1m\u003c\\frac1x\u003c\\frac{1}{m-1}$ である。\n・ （問3）で，$\\log2$ を $\\int_0^1\\frac{dx}{1+x}$ のままにして $a_n$ との差を評価しようとし，（問2）とつながらない。\n・ はさむ両側の極限が同じ値になることを確かめずに結論を書く。","rubric":"（問1）$12$ 点／（問2）$18$ 点（被積分関数の不等式 $10$ 点，積分して結論 $8$ 点）／（問3）$20$ 点（$\\log2-a_n$ を和で表す $7$ 点，上下からの評価 $8$ 点，極限 $5$ 点）"}]</script>
+<script>
+(function () {
+  "use strict";
+  var GH = "gh" === "gh";
+  var APPVER = "1.0.0";
+  var DATA = JSON.parse(document.getElementById("exam-data").textContent);
+  var KAIS = DATA.map(function (e) { return e.kai; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+  var STORE = "kumadai-saiten-v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { mode: "set", kai: 1, q: 1, tier: "max", tiers: ["complex", "default"], groups: { answer: [], key: [], problem: [] }, busy: false, avail: "wait", result: null, fresh: false, method: "ai" };
+  var sampleFn = null, imgLimits = null, ctl = null, timer = null, nextId = 1;
+  var TIERS = { "default": ["標準", "速い"], complex: ["じっくり", "精度を優先"], max: ["最高", "見直しつき・約2倍の時間"] };
+  var GROUP = {
+    answer: { cap: 2, ul: "photos", label: "picklabel", input: "file", name: "答案", first: "写真を選ぶ・撮影する" },
+    key: { cap: 3, ul: "keyphotos", label: "keylabel", input: "keyfile", name: "解答", first: "解答の写真を選ぶ" },
+    problem: { cap: 2, ul: "probphotos", label: "problabel", input: "probfile", name: "問題", first: "問題の写真を選ぶ" }
+  };
+  var SRCNAME = { self: "自己採点", chat: "Claude のチャットで採点", copy: "貼り付けた結果" };
+
+  function entry(kai, q) { for (var i = 0; i < DATA.length; i++) if (DATA[i].kai === kai && DATA[i].q === q) return DATA[i]; return null; }
+  function shortField(e) { return e.field.replace(/（[^）]*）$/, "").replace(/\s*×\s*/g, "・"); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function str(v, limit) { return typeof v === "string" ? v.trim().slice(0, limit || 1200) : ""; }
+  function int(v, lo, hi, dflt) { var n = Math.round(Number(v)); return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt; }
+
+  /* ---------- この端末だけに残すもの（なくても動く） ---------- */
+  function loadStore() { try { var v = JSON.parse(localStorage.getItem(STORE) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } }
+  function saveStore(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  function patchStore(fn) { var s = loadStore(); fn(s); saveStore(s); }
+  function saveSel() { patchStore(function (s) { s._sel = { mode: state.mode, kai: state.kai, q: state.q, tier: state.tier, method: state.method }; }); }
+
+  /* ---------- 1. 問題を選ぶ ---------- */
+  function renderMode() {
+    var box = $("mode"); box.textContent = "";
+    [["set", "予想問題", "第1回〜第" + KAIS[KAIS.length - 1] + "回"], ["custom", "ほかの問題", GH ? "名前と点数を入れる" : "解答を自分で渡す"]].forEach(function (m) {
+      var b = el("button", "opt"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(state.mode === m[0]));
+      b.appendChild(document.createTextNode(m[1])); b.appendChild(el("small", "", m[2]));
+      b.addEventListener("click", function () { if (state.busy) return; state.mode = m[0]; saveSel(); renderMode(); });
+      box.appendChild(b);
+    });
+    $("setpane").hidden = state.mode !== "set";
+    $("custompane").hidden = state.mode !== "custom";
+    methodBits(); 
+    renderGo();
+  }
+  function choose(k, q) { if (state.busy) return; state.mode = "set"; state.kai = k; state.q = q; saveSel(); renderMode(); renderChoice(); }
+  function renderChoice() {
+    var kai = $("kai"); kai.textContent = "";
+    KAIS.forEach(function (k) {
+      var b = el("button", "opt", "第" + k + "回"); b.type = "button"; b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(state.kai === k));
+      b.addEventListener("click", function () { choose(k, state.q); });
+      kai.appendChild(b);
+    });
+    var qs = $("qs"); qs.textContent = "";
+    [1, 2, 3, 4].forEach(function (q) {
+      var e = entry(state.kai, q);
+      var b = el("button", "opt"); b.type = "button"; b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", String(state.q === q));
+      b.appendChild(document.createTextNode("第" + q + "問"));
+      b.appendChild(el("small", "", shortField(e)));
+      b.addEventListener("click", function () { choose(state.kai, q); });
+      qs.appendChild(b);
+    });
+    var cur = entry(state.kai, state.q);
+    $("probinfo").textContent = "配点　問1 " + cur.max[0] + " 点・問2 " + cur.max[1] + " 点・問3 " + cur.max[2] + " 点（計 50 点）　難易度 " + cur.level;
+    renderSelf(); 
+    renderGo();
+  }
+
+  /* ---------- 写真（答案・解答・問題） ---------- */
+  function capOf(kind) { var m = imgLimits && imgLimits.maxCount, c = GROUP[kind].cap; return m ? Math.max(1, Math.min(c, m)) : c; }
+  function loadImage(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(url); if (im.naturalWidth && im.naturalHeight) res(im); else rej(new Error("decode")); };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error("decode")); };
+      im.src = url;
+    });
+  }
+  function upright(photo, maxSide) {
+    var im = photo.img, r = photo.rot % 4, sw = im.naturalWidth, sh = im.naturalHeight;
+    var sc = Math.min(1, maxSide / Math.max(sw, sh)), w = Math.max(1, Math.round(sw * sc)), h = Math.max(1, Math.round(sh * sc));
+    var c = document.createElement("canvas"), odd = r % 2 === 1;
+    c.width = odd ? h : w; c.height = odd ? w : h;
+    var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height);
+    g.translate(c.width / 2, c.height / 2); g.rotate(r * Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h);
+    return c;
+  }
+  function renderGroup(kind) {
+    var G = GROUP[kind], list = state.groups[kind], ul = $(G.ul), cap = capOf(kind), n = list.length;
+    Array.prototype.forEach.call(ul.querySelectorAll("canvas"), function (cv) { cv.width = 0; cv.height = 0; });
+    ul.textContent = "";
+    list.forEach(function (p, i) {
+      var li = el("li", "photo");
+      var prev = upright(p, 480); prev.setAttribute("role", "img"); prev.setAttribute("aria-label", G.name + "の写真 " + (i + 1));
+      li.appendChild(prev);
+      var row = el("div", "row");
+      var rot = el("button", "mini", "右に回す"); rot.type = "button";
+      rot.addEventListener("click", function () { if (state.busy) return; p.rot = (p.rot + 1) % 4; renderGroup(kind); });
+      var del = el("button", "mini", "外す"); del.type = "button";
+      del.addEventListener("click", function () { if (state.busy) return; state.groups[kind] = state.groups[kind].filter(function (x) { return x.id !== p.id; }); renderGroup(kind); });
+      row.appendChild(rot); row.appendChild(del); li.appendChild(row); ul.appendChild(li);
+    });
+    $(G.input).multiple = cap > 1;
+    $(G.label).textContent = n === 0 ? G.first : (n < cap ? "もう 1 枚加える" : "選び直す");
+    if (kind === "answer") {
+      var first = GH
+        ? (navigator.share ? "選んだ写真は，「写真と依頼文を送る」で依頼文と一緒に渡せます。選ばずに，Claude の画面で写真を添えてもかまいません。" : "写真は，Claude の画面で依頼文と一緒に添えます。") + "真上から，明るいところで，答案用紙 1 枚が画面いっぱいに入るように撮ります。"
+        : "真上から，明るいところで，答案用紙 1 枚が画面いっぱいに入るように撮ります。影や斜めの写り込みがあると読み取りにくくなります。" + (cap > 1 ? "1 題につき " + cap + " 枚まで選べます。" : "写真は 1 枚だけ選べます。");
+      $("photohint").textContent = n === 0 ? first : "文字が横向きや逆さになっているときは「右に回す」で直してください。";
+    }
+    prepShare(kind); 
+    renderGo();
+  }
+  function bindPicker(kind) {
+    $(GROUP[kind].input).addEventListener("change", function (ev) {
+      var files = Array.prototype.slice.call(ev.target.files || []);
+      ev.target.value = "";
+      if (!files.length || state.busy) return;
+      var cap = capOf(kind);
+      if (state.groups[kind].length >= cap) state.groups[kind] = [];
+      var room = cap - state.groups[kind].length, picked = files.slice(0, room), failed = 0;
+      setStatus("");
+      Promise.all(picked.map(function (f) {
+        return loadImage(f).then(function (im) { return { id: nextId++, img: im, rot: 0 }; }, function () { failed++; return null; });
+      })).then(function (list) {
+        list.forEach(function (p) { if (p && state.groups[kind].length < cap) state.groups[kind].push(p); });
+        renderGroup(kind);
+        if (failed) setStatus("読み込めない写真がありました。JPEG か PNG の写真で試してください。", true);
+        else if (files.length > room) setStatus(GROUP[kind].name + "の写真は " + cap + " 枚までです。先に選んだ " + room + " 枚を使います。");
+      });
+    });
+  }
+  ["answer", "key", "problem"].forEach(bindPicker);
+  ["keytext", "probtext", "full", "memo", "cname"].forEach(function (id) { $(id).addEventListener("input", function () { renderGo(); renderSelf();  }); });
+
+  function toBlob(c, type) { return new Promise(function (res, rej) { c.toBlob(function (b) { if (b) res(b); else rej(new Error("blob")); }, type, 0.9); }); }
+  function drop(c) { c.width = 0; c.height = 0; } /* 使い終えたキャンバスのメモリをすぐ返す（iOS 向け） */
+
+  
+
+  /* ---------- 採点の指示文 ----------
+     ctx = { mode: "set", e } または { mode: "custom", info: { name, full, memo, keyText, probText, keyRead, probRead } } */
+  var POLICY = [
+    "【採点の方針】",
+    "1. 小問ごとに，配点に沿って部分点をつける。点数は 0 以上，その小問の満点以下の整数にする。入試の採点として標準的な厳しさにし，甘くしない。",
+    "2. 解答と違う方法でも，数学的に正しく，論理に飛躍がなければ満点にする。",
+    "3. 最終的な答えが解答と一致しない（同値でもない）小問は，満点にしない。",
+    "4. 答えが合っていても，導く過程がほとんど書かれていない場合は，その小問の満点の 3 割までにする。「示せ」という問いで論証が書かれていない場合は 0 点にする。「すべて求めよ」という問いで，ほかにないことを示していない場合は大きく減点する。",
+    "5. 誤った式や計算ミスは，その影響を受けた部分の点を引く。方針が正しければ，方針に対する点は与える。前の小問の誤った結果を使っていても，その後の処理が正しければ，後の小問の方針の点は与える。",
+    "6. 結論に影響しなくても，数学的に誤った記述（用語の誤用，不等号の向きの誤り，必要な条件の書き落としなど）は減点する。",
+    "7. 書かれていない小問は 0 点にし，lost に「解答なし」と書く。答案に書かれていないことを，書いてあるものとして扱わない。",
+    "8. good と lost は受験生本人に向けた日本語で具体的に書く。どの式が誤りか，何を書けば点になるかがわかるようにし，それぞれ 150 字以内を目安にする。",
+    "9. 数式は TeX を使わず，q_(n+2) = (1/3)q_(n+1) + (2/9)q_n，x^2，√2，∫[0→1] のような平文で書く。バックスラッシュは使わない。文字列の途中で改行しない。"
+  ];
+  function titleLine(ctx) {
+    return ctx.mode === "set"
+      ? "あなたは大学入試の数学（記述式）の採点者です。熊本大学医学部医学科を想定した予想問題「第" + ctx.e.kai + "回 第" + ctx.e.q + "問」の答案を採点してください。"
+      : "あなたは大学入試の数学（記述式）の採点者です。受験生の答案を，受験生が用意した解答（模範解答・解答例）に沿って採点してください。";
+  }
+  function mismatchLine(ctx) {
+    return ctx.mode === "set"
+      ? "10. 答案が数学の答案でない場合や，明らかに別の問題の答案である場合だけ，mismatch を true にして全小問を 0 点にする。透けた印刷の文字があるだけでは true にしない。"
+      : "10. 答案が数学の答案でない場合や，解答とは明らかに別の問題の答案である場合だけ，mismatch を true にして全小問を 0 点にする。透けた印刷の文字があるだけでは true にしない。";
+  }
+  function context(ctx, useReads) {
+    if (ctx.mode === "set") {
+      var e = ctx.e;
+      return ["【問題】", e.problem, "", "【模範解答・解説】", e.solution, "", "【配点の目安（50 点満点）】", e.rubric,
+        "各小問の満点：問1 = " + e.max[0] + " 点，問2 = " + e.max[1] + " 点，問3 = " + e.max[2] + " 点。", ""];
+    }
+    var f = ctx.info, L = [];
+    if (f.probText) L.push("【問題（受験生が入れた文章）】", f.probText, "");
+    if (useReads && f.probRead) L.push("【問題の要約（前回の読み取り）】", f.probRead, "");
+    if (f.keyText) L.push("【解答（受験生が入れた文章）】", f.keyText, "");
+    if (useReads && f.keyRead) L.push("【解答の要点（前回の読み取りを，受験生が確認・修正したもの）】", f.keyRead, "");
+    L.push("【配点】",
+      "満点は " + f.full + " 点。" + (f.memo ? "受験生のメモ：「" + f.memo + "」。メモに従って小問の配点を決める。" : "解答に配点が書いてあればそれに従う。なければ，小問の重さに応じて配点を決める。") +
+      "小問の配点の合計を，満点 " + f.full + " 点に一致させる。", "");
+    return L;
+  }
+  var STEPS_IMG = [
+    "【進め方】次の順に進める。",
+    "1. 書き起こす：答案（手書き）を，小問ごとに，上から順に 1 行ずつ書き起こす。分数，添字，指数，符号，不等号の向きは 1 文字ずつ確かめる。読めない部分は［?］とし，推測で補わない。線で消した部分は書き起こさない。",
+    "2. 確かめる：答案の式変形と計算を 1 行ずつ自分で計算し直し，誤りがあれば最初に誤った行を見つける。最終的な答えが解答と一致するか（同値な形を含む）を確かめる。",
+    "3. 採点する：下の方針と配点に沿って点をつける。",
+    ""
+  ];
+  var STEP0 = ["【最初に】解答（画像・文章）から，小問ごとの答えと，要になる式・論証を読み取る。問題文があれば読み，なければ解答と答案から問題の内容をつかむ。解答に答えしか書かれていない場合は，答案の論理と計算を自分で確かめて採点する。", ""];
+  
+
+  /* ---------- 返事を読む ---------- */
+  function parseReply(text) {
+    var t = String(text || "").trim(), tries = [t];
+    var f = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (f) tries.push(f[1].trim());
+    var a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) tries.push(t.slice(a, b + 1));
+    tries = tries.concat(tries.map(function (s) { return s.replace(/\\(?!["\\\/bfnrtu])/g, "\\\\"); }));
+    for (var i = 0; i < tries.length; i++) {
+      try { var v = JSON.parse(tries[i]); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch (e) {}
+    }
+    return null;
+  }
+  function common(d) {
+    return {
+      mismatch: d.mismatch === true,
+      unreadable: Array.isArray(d.unreadable) ? d.unreadable.map(function (x) { return str(x, 300); }).filter(Boolean).slice(0, 8) : [],
+      summary: str(d.summary), next: str(d.next, 400),
+      changes: Array.isArray(d.changes) ? d.changes.map(function (x) { return str(x, 300); }).filter(Boolean).slice(0, 10) : [],
+      notes: [], reviewed: false, src: "ai"
+    };
+  }
+  /* 返事を，画面に出せる形に整える。点数は必ず 0〜満点に収める。null なら読み取れなかった。 */
+  function tidy(raw, ctx) {
+    var d = raw && typeof raw === "object" ? raw : {}, src = Array.isArray(d.parts) ? d.parts : [], r = common(d), total = 0, full = 0;
+    r.parts = [];
+    if (ctx.mode === "set") {
+      var e = ctx.e;
+      for (var i = 0; i < 3; i++) {
+        var p = src[i] && typeof src[i] === "object" ? src[i] : {};
+        var sc = r.mismatch ? 0 : int(p.score, 0, e.max[i], 0);
+        r.parts.push({ label: "問" + (i + 1), max: e.max[i], score: sc, good: str(p.good), lost: str(p.lost), read: str(p.read, 3000) });
+        total += sc; full += e.max[i];
+      }
+      r.mode = "set"; r.kai = e.kai; r.q = e.q;
+    } else {
+      src.slice(0, 12).forEach(function (p, i) {
+        if (!p || typeof p !== "object") return;
+        var mx = int(p.max, 1, 1000, 1), sc = r.mismatch ? 0 : int(p.score, 0, mx, 0);
+        r.parts.push({ label: str(p.label, 16) || "(" + (i + 1) + ")", max: mx, score: sc, good: str(p.good), lost: str(p.lost), read: str(p.read, 3000) });
+        total += sc; full += mx;
+      });
+      if (!r.parts.length) return null;
+      var f = ctx.info;
+      r.mode = "custom";
+      r.info = { name: f.name, full: f.full, memo: f.memo, keyText: f.keyText, probText: f.probText };
+      r.title = str(d.title, 40);
+      r.keyRead = str(d.key, 4000) || f.keyRead || "";
+      r.probRead = str(d.problem, 1500) || f.probRead || "";
+      if (full !== f.full) r.notes.push("Claude がつけた配点の合計（" + full + " 点）が，入れた満点（" + f.full + " 点）と合わないので，Claude の配点で表示しています。");
+    }
+    r.total = total; r.full = full;
+    return r;
+  }
+  
+  function fromStore(v) {
+    if (!v || typeof v !== "object" || !Array.isArray(v.parts)) return null;
+    var ctx;
+    if (v.mode === "custom") {
+      var f = v.info && typeof v.info === "object" ? v.info : {};
+      ctx = { mode: "custom", info: { name: str(f.name, 60), full: int(f.full, 1, 1000, 50), memo: str(f.memo, 200), keyText: str(f.keyText, 20000), probText: str(f.probText, 20000), keyRead: str(v.keyRead, 4000), probRead: str(v.probRead, 1500) } };
+    } else {
+      var e = entry(v.kai, v.q); if (!e) return null;
+      ctx = { mode: "set", e: e };
+    }
+    var r = tidy({ mismatch: v.mismatch, parts: v.parts, unreadable: v.unreadable, summary: v.summary, next: v.next, changes: v.changes, title: v.title, key: v.keyRead, problem: v.probRead }, ctx);
+    if (!r) return null;
+    r.notes = Array.isArray(v.notes) ? v.notes.map(function (x) { return str(x, 300); }).filter(Boolean) : [];
+    r.reviewed = v.reviewed === true;
+    r.src = SRCNAME[v.src] ? v.src : "ai";
+    return r;
+  }
+  function readsText(r) {
+    return r.parts.map(function (p) { return "【" + p.label + "】\n" + (p.read ? p.read.replace(/\s*／\s*/g, "\n") : ""); }).join("\n\n");
+  }
+  
+
+  /* ---------- 結果の表示 ---------- */
+  var NS = "http://www.w3.org/2000/svg";
+  function mark(ratio, animate) {
+    var s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "0 0 36 36"); s.setAttribute("class", "mark" + (animate ? " draw" : ""));
+    s.setAttribute("role", "img");
+    var shape = document.createElementNS(NS, "path");
+    if (ratio >= 1) { shape.setAttribute("d", "M19 4 C 8 3, 3 11, 4 19 C 5 28, 12 33, 20 32 C 29 31, 33 24, 32 16 C 31 8, 25 3, 16 5"); s.setAttribute("aria-label", "満点"); }
+    else if (ratio <= 0) { shape.setAttribute("d", "M7 7 L 29 30 M 29 6 L 8 30"); s.setAttribute("aria-label", "0 点"); }
+    else { shape.setAttribute("d", "M18 5 L 32 30 L 4 30 L 18.5 5"); s.setAttribute("aria-label", "部分点"); }
+    s.appendChild(shape); return s;
+  }
+  function nameOf(r) {
+    if (r.mode === "set") return { big: "第" + r.kai + "回 第" + r.q + "問", small: shortField(entry(r.kai, r.q)) };
+    return { big: r.info.name || r.title || "ほかの問題", small: r.info.name && r.title ? r.title : "ほかの問題" };
+  }
+  function showResult(r, animate) {
+    $("total").textContent = String(r.total);
+    $("den").textContent = "/" + r.full;
+    $("stamp").querySelector("svg").setAttribute("class", animate ? "draw" : "");
+    var nm = nameOf(r), wh = $("which"); wh.textContent = ""; wh.appendChild(el("b", "", nm.big));
+    wh.appendChild(document.createTextNode(nm.small + (r.src !== "ai" && SRCNAME[r.src] ? "・" + SRCNAME[r.src] : "")));
+    var mm = $("mismatch"); mm.hidden = !r.mismatch;
+    mm.textContent = !r.mismatch ? "" : (r.mode === "set"
+      ? "この答案は，第" + r.kai + "回 第" + r.q + "問の答案として読み取れませんでした。問題の選び方と写真を確かめてください。"
+      : "この答案は，渡された解答とは別の問題の答案のようです。解答と答案の写真を確かめてください。");
+    var tn = $("tiernote"); tn.hidden = !r.notes.length; tn.textContent = r.notes.join(" ");
+    var ul = $("parts"); ul.textContent = "";
+    r.parts.forEach(function (p) {
+      var li = el("li", "part");
+      li.appendChild(mark(p.max ? p.score / p.max : 0, animate));
+      var hd = el("div", "phead"); hd.appendChild(el("span", "plabel", p.label));
+      var sc = el("span", "pscore", String(p.score)); sc.appendChild(el("small", "", " / " + p.max)); hd.appendChild(sc); li.appendChild(hd);
+      var bar = el("div", "bar"), fill = el("i"); fill.style.width = (p.max ? Math.round(100 * p.score / p.max) : 0) + "%"; bar.appendChild(fill); li.appendChild(bar);
+      var body = el("div");
+      if (p.lost) { var a = el("p", "note lost"); a.appendChild(el("b", "", "失点")); a.appendChild(document.createTextNode(p.lost)); body.appendChild(a); }
+      if (p.good) { var g = el("p", "note good"); g.appendChild(el("b", "", "できた点")); g.appendChild(document.createTextNode(p.good)); body.appendChild(g); }
+      li.appendChild(body); ul.appendChild(li);
+    });
+    var cb = $("changebox"), cl = $("changes"); cl.textContent = ""; cb.hidden = !r.reviewed;
+    if (r.reviewed) {
+      if (r.changes.length) r.changes.forEach(function (t) { cl.appendChild(el("li", "", t)); });
+      else cl.appendChild(el("li", "", "見直しで変えたところはありません。"));
+    }
+    var ub = $("unreadbox"), ur = $("unread"); ur.textContent = ""; ub.hidden = r.unreadable.length === 0;
+    r.unreadable.forEach(function (t) { ur.appendChild(el("li", "", t)); });
+    $("sumbox").hidden = !r.summary && r.src !== "ai";
+    $("summary").textContent = r.summary || "講評は返されませんでした。";
+    $("nextbox").hidden = !r.next; $("next").textContent = r.next;
+    
+    var nq = $("nextq"), showNext = r.mode === "set" && r.q < 4;
+    nq.hidden = !showNext; nq.textContent = showNext ? "次へ：第" + (r.q + 1) + "問" + (GH ? "" : "の写真を選ぶ") : "";
+    $("result").hidden = false;
+    renderGo();
+  }
+  function resultText(r) {
+    var nm = nameOf(r), out = [(r.mode === "set" ? "熊本大学 医学部医学科 理系数学 予想問題　" : "") + nm.big + "（" + nm.small + "）", "得点 " + r.total + " / " + r.full];
+    r.parts.forEach(function (p) {
+      out.push(p.label + "　" + p.score + " / " + p.max);
+      if (p.lost) out.push("　失点：" + p.lost);
+      if (p.good) out.push("　できた点：" + p.good);
+    });
+    if (r.unreadable.length) out.push("読み取れなかったところ：" + r.unreadable.join("／"));
+    if (r.summary) out.push("講評：" + r.summary);
+    if (r.next) out.push("次にやること：" + r.next);
+    return out.join("\n");
+  }
+  /* 結果を表示して，記録に入れる */
+  function commit(r, animate) {
+    state.result = r; showResult(r, animate !== false);
+    patchStore(function (s) {
+      if (!r.mismatch) {
+        if (r.mode === "set") s[r.kai + "-" + r.q] = { s: r.total, p: r.parts.map(function (p) { return p.score; }), t: Date.now(), src: r.src };
+        else { var c = Array.isArray(s._custom) ? s._custom : []; c.unshift({ name: nameOf(r).big, total: r.total, full: r.full, t: Date.now(), src: r.src }); s._custom = c.slice(0, 30); }
+      }
+      s._last = r;
+    });
+    renderLog();
+  }
+  function renderLog() {
+    var log = loadStore(), tb = $("log"); tb.textContent = "";
+    KAIS.forEach(function (k) {
+      var tr = el("tr"), th = el("th", "", "第" + k + "回"); th.scope = "row"; tr.appendChild(th);
+      var sum = 0, done = 0;
+      [1, 2, 3, 4].forEach(function (q) {
+        var td = el("td"), b = el("button"); b.type = "button";
+        var rec = log[k + "-" + q], s = rec && typeof rec.s === "number" && isFinite(rec.s) ? int(rec.s, 0, 50, 0) : null;
+        if (s !== null) { b.appendChild(el("b", "", String(s))); b.setAttribute("aria-label", "第" + k + "回 第" + q + "問 " + s + " 点。この問題を選ぶ"); sum += s; done++; }
+        else { b.textContent = "—"; b.setAttribute("aria-label", "第" + k + "回 第" + q + "問 未採点。この問題を選ぶ"); }
+        b.addEventListener("click", function () { if (state.busy) return; choose(k, q); $("h-prob").scrollIntoView({ block: "start" }); });
+        td.appendChild(b); tr.appendChild(td);
+      });
+      var td2 = el("td", "sum");
+      if (done) { td2.appendChild(el("b", "", String(sum))); td2.appendChild(document.createTextNode(done === 4 ? " / 200" : "（" + done + " 題）")); } else td2.textContent = "—";
+      tr.appendChild(td2); tb.appendChild(tr);
+    });
+    var list = Array.isArray(log._custom) ? log._custom : [], ul = $("clog"); ul.textContent = "";
+    $("clogwrap").hidden = list.length === 0;
+    list.slice(0, 30).forEach(function (x) {
+      if (!x || typeof x !== "object") return;
+      var full = int(x.full, 1, 1000, 50), li = el("li");
+      li.appendChild(el("span", "cname", str(x.name, 60) || "ほかの問題"));
+      var sc = el("span"); sc.appendChild(el("b", "", String(int(x.total, 0, full, 0)))); sc.appendChild(document.createTextNode(" / " + full)); li.appendChild(sc);
+      var d = new Date(Number(x.t) || 0);
+      li.appendChild(el("span", "cdate", isFinite(d.getTime()) && x.t ? (d.getMonth() + 1) + "月" + d.getDate() + "日 " + d.getHours() + ":" + ("0" + d.getMinutes()).slice(-2) : ""));
+      ul.appendChild(li);
+    });
+  }
+  function customInfo() {
+    return { name: $("cname").value.trim().slice(0, 60), full: int($("full").value, 1, 1000, 50), memo: $("memo").value.trim().slice(0, 200),
+      keyText: $("keytext").value.trim().slice(0, 20000), probText: $("probtext").value.trim().slice(0, 20000), keyRead: "", probRead: "" };
+  }
+  function currentCtx() { return state.mode === "set" ? { mode: "set", e: entry(state.kai, state.q) } : { mode: "custom", info: customInfo() }; }
+  function copyText(text) {
+    function legacy() {
+      var ta = document.createElement("textarea"), ok = false;
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-2000px"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      try { ta.setSelectionRange(0, text.length); ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta); return ok;
+    }
+    return new Promise(function (res) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { res(true); }, function () { res(legacy()); }); return; }
+      } catch (e) {}
+      res(legacy());
+    });
+  }
+  $("copy").addEventListener("click", function () {
+    if (!state.result) return;
+    var b = $("copy");
+    copyText(resultText(state.result)).then(function (ok) { b.textContent = ok ? "コピーしました" : "コピーできませんでした"; setTimeout(function () { b.textContent = "結果をコピー"; }, 2500); });
+  });
+
+  /* ---------- 3. 採点する（Claude の中で開いたとき） ---------- */
+  function setStatus(text, isErr) { var s = $("status") || $("cstatus"); if (!s) return; s.textContent = text || ""; s.className = "status" + (isErr ? " err" : ""); }
+  function renderGo() {
+    renderChat(); return; 
+    
+  }
+  
+  $("nextq").addEventListener("click", function () {
+    var r = state.result; if (state.busy || !r || r.mode !== "set" || r.q >= 4) return;
+    state.groups.answer = []; setStatus(""); choose(r.kai, r.q + 1); renderGroup("answer");
+    chatStatus(""); selfStatus(""); $(state.method === "self" ? "h-grade" : "h-photo").scrollIntoView({ block: "start" }); return; 
+    
+  });
+
+  /* 記録を消す: 確認はページの中で行う */
+  var armed = false, armTimer = null;
+  $("clear").addEventListener("click", function () {
+    var b = $("clear");
+    if (!armed) { armed = true; b.textContent = "もう一度押すと消えます"; armTimer = setTimeout(function () { armed = false; b.textContent = "記録を消す"; }, 4000); return; }
+    armed = false; clearTimeout(armTimer); b.textContent = "記録を消す";
+    saveStore({ _sel: { mode: state.mode, kai: state.kai, q: state.q, tier: state.tier, method: state.method } }); renderLog();
+    selfKey = ""; renderSelf(); 
+  });
+
+  
+  /* =====================================================================
+     GitHub 版：Claude に頼む ／ 自分で採点 ／ PDF ／ オフライン保存と更新
+     ===================================================================== */
+  var METHODS = { chat: ["Claude に頼む", "写真で採点・ネットが必要"], self: ["自分で採点", "解答を見て・オフラインでも"] };
+  function chatStatus(text, isErr) { var s = $("cstatus"); s.textContent = text || ""; s.className = "status" + (isErr ? " err" : ""); }
+  function selfStatus(text, isErr) { var s = $("sstatus"); s.textContent = text || ""; s.className = "status" + (isErr ? " err" : ""); }
+  function renderMethod() {
+    var box = $("method"); box.textContent = "";
+    ["chat", "self"].forEach(function (m) {
+      var b = el("button", "opt"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(state.method === m));
+      b.appendChild(document.createTextNode(METHODS[m][0])); b.appendChild(el("small", "", METHODS[m][1]));
+      b.addEventListener("click", function () { if (state.method === m) return; state.method = m; saveSel(); renderMethod(); });
+      box.appendChild(b);
+    });
+    methodBits();
+    renderSelf(); renderChat();
+  }
+  function methodBits() {
+    var chat = state.method === "chat";
+    $("sheet-photo").hidden = !chat;
+    $("chatpane").hidden = !chat; $("selfpane").hidden = chat;
+    $("gradestep").textContent = chat ? "3" : "2";
+    $("gradetitle").textContent = chat ? "Claude に頼む" : "自分で採点する";
+    $("customsrc").hidden = !chat; $("memolabel").hidden = !chat; $("memohint").hidden = !chat;
+    $("fullrow").className = chat ? "row2" : "row2 one";
+    $("customname").className = chat ? "field sub" : "field";
+  }
+
+  /* ---- Claude に頼む ---- */
+  var POLICY_CHAT = POLICY.slice(0, 9).concat(["9. 記録用データ（JSON）の文字列では，数式は TeX を使わず，q_(n+2) = (1/3)q_(n+1) + (2/9)q_n，x^2，√2，∫[0→1] のような平文で書く。バックスラッシュは使わない。文字列の途中で改行しない。"]);
+  function counts() {
+    return { problem: state.mode === "custom" ? state.groups.problem.length : 0, key: state.mode === "custom" ? state.groups.key.length : 0, answer: state.groups.answer.length };
+  }
+  function chatImageLines(ctx, shared) {
+    var L = ["【写真について】"];
+    if (shared) {
+      var seq = [];
+      if (shared.problem) seq.push("問題文 " + shared.problem + " 枚");
+      if (shared.key) seq.push("解答 " + shared.key + " 枚");
+      seq.push("答案 " + shared.answer + " 枚");
+      L.push("添付した写真は，" + seq.join(" → ") + " の順に並んでいる。" + (ctx.mode === "custom" ? "「解答」は採点の基準にする模範解答・解答例，「答案」が採点する受験生の手書きの答案。" : ""));
+    } else if (ctx.mode === "custom") {
+      L.push("添付した写真には，採点する受験生の答案（手書き）があり，解答（模範解答・解答例）や問題文の写真が含まれることもある。どの写真が何かは，写っている中身から判断する。");
+    } else {
+      L.push("添付した写真が，採点する受験生の答案（手書き）。");
+    }
+    L.push("・同じ種類の写真が複数あるときは，その順に続いている。",
+      "・罫線や印刷，紙の裏や下の紙の文字が透けて写っていることがある。答案は手書きの部分だけを読む。",
+      "・読み取れなかった箇所は unreadable に書き，読めた範囲で採点する。",
+      "・答案の写真が添付されていないときは，採点せずに「答案の写真を添付してください」とだけ返す。", "");
+    return L;
+  }
+  function chatOut(ctx) {
+    var L = ["【返し方】", "次の 3 つを，この順に書く。",
+      "1. 書き起こし：小問ごとに，答案を上から順に書き起こす。",
+      "2. 採点：小問ごとの点数と合計点。どこで何点落としたか，どう書けば点になるかを，受験生に向けて書く。",
+      "3. 記録用データ：採点アプリに貼り付けて記録するためのもの。次の形の JSON を，```json で始まるコードブロックに 1 つだけ書く。app の値はこのまま書き写す。数値は書き方の例なので，実際の値に置き換える。"];
+    if (ctx.mode === "set") {
+      var m = ctx.e.max;
+      L.push('{"app": "kumadai-saiten ' + ctx.e.kai + "-" + ctx.e.q + '",', ' "mismatch": false,', ' "parts": [',
+        '  {"label": "問1", "max": ' + m[0] + ', "score": 0, "good": "できている点。なければ空文字", "lost": "失点の理由と直し方。満点なら空文字"},',
+        '  {"label": "問2", "max": ' + m[1] + ', "score": 0, "good": "", "lost": ""},',
+        '  {"label": "問3", "max": ' + m[2] + ', "score": 0, "good": "", "lost": ""}],',
+        ' "unreadable": ["読み取れなかった箇所。なければ空の配列"],', ' "summary": "全体の講評を 2〜3 文で",', ' "next": "次にやるとよいことを 1 文で"}');
+    } else {
+      var full = ctx.info.full, a = Math.max(1, Math.round(full * 0.4)), b = Math.max(0, full - a);
+      L.push("parts には小問の数だけ並べ，label には問題での小問の番号（(1)，問1 など）を書く。小問に分かれていない問題なら parts は 1 つにする。max の合計は満点 " + full + " 点にする。");
+      L.push('{"app": "kumadai-saiten custom",', ' "mismatch": false,', ' "title": "問題を短く表す名前（20 字以内）",',
+        ' "parts": [',
+        '  {"label": "(1)", "max": ' + a + ', "score": 0, "good": "できている点。なければ空文字", "lost": "失点の理由と直し方。満点なら空文字"},',
+        '  {"label": "(2)", "max": ' + b + ', "score": 0, "good": "", "lost": ""}],',
+        ' "unreadable": ["読み取れなかった箇所。なければ空の配列"],', ' "summary": "全体の講評を 2〜3 文で",', ' "next": "次にやるとよいことを 1 文で"}');
+    }
+    return L.join("\n");
+  }
+  function promptChat(ctx, shared) {
+    var head = ctx.mode === "set"
+      ? "熊本大学医学部医学科を想定した予想問題「第" + ctx.e.kai + "回 第" + ctx.e.q + "問」の答案を，添付の写真で採点してください。あなたは大学入試の数学（記述式）の採点者です。"
+      : "受験生の答案を，受験生が用意した解答（模範解答・解答例）に沿って，添付の写真で採点してください。あなたは大学入試の数学（記述式）の採点者です。";
+    var L = [head, "（この依頼文は採点アプリ「熊大医数学 写真採点」が作ったものです。最後の記録用データは，アプリに貼り付けて点数の記録に使います。）", ""];
+    if (ctx.mode === "custom") {
+      L = L.concat(STEP0);
+      if (!ctx.info.keyText && !(shared && shared.key)) L.push("・解答（模範解答）は，写真で添付する。", "");
+    }
+    return L.concat(STEPS_IMG, chatImageLines(ctx, shared), context(ctx, false), POLICY_CHAT, [mismatchLine(ctx), "", chatOut(ctx)]).join("\n");
+  }
+  /* 写真は，送るときに待たなくてよいよう，選んだ時点で JPEG にしておく（共有はタップの直後でないと開けないため） */
+  function prepShare(kind) {
+    state.groups[kind].forEach(function (p, i) {
+      if ((p.share && p.shareRot === p.rot) || p.prepping === p.rot) return;
+      var rot = p.rot, c = upright(p, 2400); p.prepping = rot;
+      toBlob(c, "image/jpeg").then(function (b) {
+        drop(c); if (p.prepping === rot) p.prepping = null;
+        if (p.rot !== rot) { prepShare(kind); return; }
+        try { p.share = new File([b], GROUP[kind].name + (i + 1) + ".jpg", { type: "image/jpeg" }); p.shareRot = rot; } catch (e) { p.share = null; }
+        renderChat();
+      }, function () { drop(c); p.prepping = null; });
+    });
+  }
+  function shareFiles() {
+    if (!state.groups.answer.length) return null;
+    var order = state.mode === "custom" ? ["problem", "key", "answer"] : ["answer"], out = [];
+    for (var i = 0; i < order.length; i++) {
+      var list = state.groups[order[i]];
+      for (var j = 0; j < list.length; j++) { var p = list[j]; if (!p.share || p.shareRot !== p.rot) return false; out.push(p.share); }
+    }
+    return out;
+  }
+  function canShareFiles(files) { try { return !!(files && navigator.canShare && navigator.share && navigator.canShare({ files: files })); } catch (e) { return false; } }
+  function renderChat() {
+    var files = shareFiles(), sh = $("share");
+    var has = state.groups.answer.length > 0, ready = files && files.length, ok = ready && canShareFiles(files);
+    sh.hidden = !has || (ready && !ok) || !navigator.share;
+    sh.disabled = !ok; sh.textContent = ok ? "写真と依頼文を送る" : "写真を準備しています";
+    var off = navigator.onLine === false ? "いまはオフラインです。依頼文のコピーと，返事の貼り付けはできます。Claude に送るときはネットにつないでください。" : "";
+    var how = has && !sh.hidden
+      ? "「写真と依頼文を送る」で，共有先から Claude を選びます。依頼文が入らなかったときは，「依頼文をコピー」して Claude に貼り付けてください。"
+      : "「依頼文をコピー」→「Claude を開く」で，新しいチャットに貼り付け，答案の写真を添えて送ります。";
+    if (state.mode === "custom" && !$("keytext").value.trim() && !state.groups.key.length) how += "解答（模範解答）の写真も添えてください。";
+    $("chathint").textContent = (off ? off + " " : "") + how;
+    if ($("reqbox").open) $("reqtext").value = promptChat(currentCtx(), null);
+  }
+  $("reqbox").addEventListener("toggle", function () { if ($("reqbox").open) $("reqtext").value = promptChat(currentCtx(), null); });
+  $("copyreq").addEventListener("click", function () {
+    var text = promptChat(currentCtx(), null), b = $("copyreq");
+    copyText(text).then(function (ok) {
+      if (ok) { b.textContent = "コピーしました"; chatStatus("コピーしました。Claude の新しいチャットに貼り付け，答案の写真を添えて送ってください。"); }
+      else { $("reqbox").open = true; $("reqtext").value = text; chatStatus("コピーできませんでした。「依頼文を見る」の文章を全部選んでコピーしてください。", true); }
+      setTimeout(function () { b.textContent = "依頼文をコピー"; }, 2500);
+    });
+  });
+  $("share").addEventListener("click", function () {
+    var files = shareFiles(); if (!files || !canShareFiles(files)) return;
+    var text = promptChat(currentCtx(), counts());
+    try {
+      navigator.share({ files: files, text: text }).then(function () {
+        chatStatus("送りました。Claude の返事をまるごとコピーして，下に貼り付けてください。");
+      }, function (err) {
+        if (err && err.name === "AbortError") chatStatus("");
+        else chatStatus("写真ごとは送れませんでした。「依頼文をコピー」を使ってください。", true);
+      });
+    } catch (e) { chatStatus("写真ごとは送れませんでした。「依頼文をコピー」を使ってください。", true); }
+  });
+  window.addEventListener("online", function () { renderChat(); });
+  window.addEventListener("offline", function () { renderChat(); });
+
+  /* 貼り付けた返事から，記録用データ（JSON）を探す。文字列の中の { } は数えない。 */
+  function objectAt(t, s) {
+    var depth = 0, inStr = false, esc = false;
+    for (var i = s; i < t.length; i++) {
+      var ch = t.charAt(i);
+      if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === "{") depth++;
+      else if (ch === "}") { depth--; if (depth === 0) return t.slice(s, i + 1); }
+    }
+    return null;
+  }
+  function findRecord(text, loose) {
+    var t = String(text || ""), cands = [], m;
+    if (loose) t = t.replace(/[“”]/g, '"');
+    var re = /\{\s*"(?:app|mismatch|parts)"/g, starts = [];
+    while ((m = re.exec(t))) starts.push(m.index);
+    for (var i = starts.length - 1; i >= 0; i--) { var o = objectAt(t, starts[i]); if (o) cands.push(o); }
+    var fence = /```(?:json)?\s*([\s\S]*?)```/g;
+    while ((m = fence.exec(t))) cands.push(m[1]);
+    for (var j = 0; j < cands.length; j++) {
+      var v = parseReply(cands[j]);
+      if (v && Array.isArray(v.parts) && v.parts.length) return v;
+    }
+    return loose ? null : findRecord(text, true);
+  }
+  /* 「結果をコピー」で写した文章（Claude の中の採点ページなど）も読む */
+  function parseCopied(text) {
+    var lines = String(text || "").replace(/\r/g, "").split("\n"), parts = [], cur = null, summary = "", next = "", unread = [];
+    lines.forEach(function (ln) {
+      var s = ln.trim(), m;
+      if ((m = s.match(/^(.{1,16}?)\s+(\d{1,4})\s*\/\s*(\d{1,4})$/)) && !/^(得点|合計|総得点|計)/.test(m[1])) { cur = { label: m[1], score: +m[2], max: +m[3], good: "", lost: "" }; parts.push(cur); return; }
+      if ((m = s.match(/^失点[：:]\s*(.*)$/)) && cur) { cur.lost = m[1]; return; }
+      if ((m = s.match(/^できた点[：:]\s*(.*)$/)) && cur) { cur.good = m[1]; return; }
+      if ((m = s.match(/^講評[：:]\s*(.*)$/))) { summary = m[1]; return; }
+      if ((m = s.match(/^次にやること[：:]\s*(.*)$/))) { next = m[1]; return; }
+      if ((m = s.match(/^読み取れなかったところ[：:]\s*(.*)$/))) unread = m[1].split("／");
+    });
+    if (!parts.length) return null;
+    var raw = { mismatch: false, parts: parts, summary: summary, next: next, unreadable: unread }, ctx;
+    var hm = String(text).match(/第\s*([1-9])\s*回\s*第\s*([1-4])\s*問/);
+    if (hm && entry(+hm[1], +hm[2]) && parts.length === 3 && /^問1/.test(parts[0].label)) ctx = { mode: "set", e: entry(+hm[1], +hm[2]) };
+    else {
+      var info = customInfo(), head = (lines[0] || "").trim().replace(/（[^）]*）$/, "");
+      if (!info.name) info.name = head.slice(0, 60);
+      info.full = parts.reduce(function (a, p) { return a + p.max; }, 0);
+      ctx = { mode: "custom", info: info };
+    }
+    var r = tidy(raw, ctx); if (r) r.src = "copy";
+    return r;
+  }
+  function readPasted(text) {
+    var v = findRecord(text);
+    if (v) {
+      var id = typeof v.app === "string" ? v.app.match(/kumadai-saiten\s+([1-9])-([1-4])/) : null, ctx;
+      if (id && entry(+id[1], +id[2])) ctx = { mode: "set", e: entry(+id[1], +id[2]) };
+      else if (typeof v.app === "string" && /custom/.test(v.app)) ctx = { mode: "custom", info: customInfo() };
+      else ctx = currentCtx();
+      if (ctx.mode === "custom" && !ctx.info.name && typeof v.title === "string") ctx.info.name = str(v.title, 60);
+      var r = tidy(v, ctx); if (r) r.src = "chat";
+      return r;
+    }
+    return parseCopied(text);
+  }
+  $("readpaste").addEventListener("click", function () {
+    var t = $("pastebox").value;
+    if (!t.trim()) { chatStatus("Claude の返事を貼り付けてから押してください。", true); return; }
+    var r = readPasted(t);
+    if (!r) { chatStatus("点数を読み取れませんでした。Claude の返事の最後にある「記録用データ」（{ から } まで）が入っているか確かめてください。", true); return; }
+    if (r.mode === "set" && (r.kai !== state.kai || r.q !== state.q || state.mode !== "set")) { state.mode = "set"; state.kai = r.kai; state.q = r.q; saveSel(); renderMode(); renderChoice(); }
+    commit(r, true); $("pastebox").value = "";
+    chatStatus(r.mismatch ? "読み込みました。別の問題の答案と判定されたので，記録には入れていません。" : "読み込んで記録しました。");
+    $("result").scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+
+  /* ---- 自分で採点 ---- */
+  var selfKey = "", selfVals = [0, 0, 0], customScore = 0;
+  var SYM = { cap: "∩", cup: "∪", log: "log\u2009", sin: "sin\u2009", cos: "cos\u2009", tan: "tan\u2009", pi: "π", cdot: "·", times: "×", le: "≦", ge: "≧", leqq: "≦", geqq: "≧", infty: "∞", to: "→", lim: "lim\u2009", alpha: "α", beta: "β", theta: "θ", sqrt: "√" };
+  /* 配点の目安に出てくる程度の TeX（$q_2$，$\overrightarrow{\mathrm{OD}}$ など）を，その場で組む */
+  function texInto(parent, s) {
+    var i = 0;
+    function group() {
+      while (s.charAt(i) === " ") i++;
+      if (s.charAt(i) === "{") {
+        var depth = 1, j = i + 1;
+        while (j < s.length && depth) { if (s.charAt(j) === "{") depth++; else if (s.charAt(j) === "}") depth--; j++; }
+        var inner = s.slice(i + 1, j - 1); i = j; return inner;
+      }
+      if (s.charAt(i) === "\\") { var m = /^\\([A-Za-z]+|.)/.exec(s.slice(i)); i += m[0].length; return m[0]; }
+      return s.charAt(i++);
+    }
+    while (i < s.length) {
+      var ch = s.charAt(i);
+      if (ch === "\\") {
+        var mm = /^\\([A-Za-z]+|.)/.exec(s.slice(i)); i += mm[0].length;
+        var name = mm[1];
+        if (name === "mathrm" || name === "text" || name === "mathit") { parent.appendChild(document.createTextNode(group())); }
+        else if (name === "overrightarrow" || name === "vec") { var v = el("span", "vec"); texInto(v, group()); parent.appendChild(v); }
+        else if (name === "," || name === ";" || name === "!") { /* 細い空白は詰める */ }
+        else if (SYM[name]) parent.appendChild(document.createTextNode(SYM[name]));
+        else parent.appendChild(document.createTextNode(name));
+      } else if (ch === "_" || ch === "^") {
+        i++; var sub = el(ch === "_" ? "sub" : "sup"); texInto(sub, group()); parent.appendChild(sub);
+      } else if (ch === "{") { texInto(parent, group()); }
+      else if (/[A-Za-z]/.test(ch)) { parent.appendChild(el("i", "", ch)); i++; }
+      else { parent.appendChild(document.createTextNode(ch === "-" ? "−" : ch)); i++; }
+    }
+  }
+  function richText(parent, src) {
+    String(src).split(/(\$[^$]*\$)/).forEach(function (seg) {
+      if (!seg) return;
+      if (seg.charAt(0) === "$" && seg.length > 1) {
+        var inner = seg.slice(1, -1);
+        if (/^\s*\d+\s*$/.test(inner)) parent.appendChild(document.createTextNode(inner.trim()));
+        else { var m = el("span", "m"); texInto(m, inner); parent.appendChild(m); }
+      } else parent.appendChild(document.createTextNode(seg));
+    });
+  }
+  function rubricParts(e) {
+    var out = ["", "", ""];
+    String(e.rubric).split("／").forEach(function (seg) {
+      var m = seg.trim().match(/^（問([1-3])）\s*\$?\s*\d+\s*\$?\s*点(?:（([\s\S]*)）)?$/);
+      if (m) out[+m[1] - 1] = m[2] || "";
+    });
+    return out;
+  }
+  function stepper(val, max, label, onset) {
+    var box = el("div", "stepper"), minus = el("button", "", "−"), input = el("input"), plus = el("button", "", "＋"), full = el("button", "full", "満点");
+    minus.type = plus.type = full.type = "button";
+    minus.setAttribute("aria-label", label + "を 1 点減らす"); plus.setAttribute("aria-label", label + "を 1 点増やす"); full.setAttribute("aria-label", label + "を満点にする");
+    input.type = "text"; input.inputMode = "numeric"; input.setAttribute("pattern", "[0-9]*"); input.setAttribute("aria-label", label + "の点数（" + max + " 点満点）"); input.value = String(val);
+    function set(v) { v = int(v, 0, max, 0); input.value = String(v); onset(v); }
+    minus.addEventListener("click", function () { set(int(input.value, 0, max, 0) - 1); });
+    plus.addEventListener("click", function () { set(int(input.value, 0, max, 0) + 1); });
+    full.addEventListener("click", function () { set(max); });
+    input.addEventListener("input", function () { var raw = input.value.replace(/[^0-9０-９]/g, "").replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }); if (raw === "") { onset(0); return; } onset(int(raw, 0, max, 0)); });
+    input.addEventListener("change", function () { set(input.value.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })); });
+    input.addEventListener("focus", function () { try { input.select(); } catch (e) {} });
+    box.appendChild(minus); box.appendChild(input); box.appendChild(plus); box.appendChild(el("span", "of", "/ " + max)); box.appendChild(full);
+    return box;
+  }
+  function renderSelf() {
+    if (!$("sparts")) return;
+    var ul = $("sparts"), custom = state.mode === "custom";
+    $("selfsol").hidden = custom;
+    if (custom) {
+      var full = int($("full").value, 1, 1000, 50);
+      if (selfKey !== "custom") { selfKey = "custom"; customScore = 0; }
+      customScore = Math.min(customScore, full);
+      $("selfhint").textContent = "問題の名前と満点を上で入れて，得点をつけます。";
+      ul.textContent = "";
+      var li = el("li", "spart"), hd = el("div", "shead");
+      hd.appendChild(el("span", "plabel", "得点")); li.appendChild(hd);
+      li.appendChild(stepper(customScore, full, "得点", function (v) { customScore = v; selfTotal(); }));
+      ul.appendChild(li);
+      selfTotal(); return;
+    }
+    var e = entry(state.kai, state.q), key = e.kai + "-" + e.q;
+    if (selfKey !== key) {
+      selfKey = key;
+      var rec = loadStore()[key];
+      selfVals = rec && Array.isArray(rec.p) && rec.p.length === 3 ? rec.p.map(function (v, i) { return int(v, 0, e.max[i], 0); }) : [0, 0, 0];
+    }
+    $("selfhint").textContent = "第" + e.kai + "回 第" + e.q + "問。解答・解説と見比べて，小問ごとに点数をつけます。" + (loadStore()[key] ? "前に記録した点数が入っています。" : "");
+    var rub = rubricParts(e);
+    ul.textContent = "";
+    [0, 1, 2].forEach(function (i) {
+      var li = el("li", "spart"), hd = el("div", "shead");
+      hd.appendChild(el("span", "plabel", "問" + (i + 1))); hd.appendChild(el("small", "", e.max[i] + " 点満点"));
+      li.appendChild(hd);
+      if (rub[i]) { var p = el("p", "srub"); p.appendChild(document.createTextNode("配点：")); richText(p, rub[i]); li.appendChild(p); }
+      li.appendChild(stepper(selfVals[i], e.max[i], "問" + (i + 1), function (v) { selfVals[i] = v; selfTotal(); }));
+      ul.appendChild(li);
+    });
+    selfTotal();
+  }
+  function selfTotal() {
+    var custom = state.mode === "custom", full = custom ? int($("full").value, 1, 1000, 50) : 50;
+    var t = custom ? customScore : selfVals.reduce(function (a, b) { return a + b; }, 0);
+    $("stotal").textContent = String(t); $("sfull").textContent = "/ " + full;
+  }
+  $("ssave").addEventListener("click", function () {
+    var r;
+    if (state.mode === "custom") {
+      var info = customInfo(), full = info.full;
+      r = { mode: "custom", info: { name: info.name || "ほかの問題", full: full, memo: "", keyText: "", probText: "" }, title: "", keyRead: "", probRead: "",
+        parts: [{ label: "得点", max: full, score: int(customScore, 0, full, 0), good: "", lost: "", read: "" }] };
+    } else {
+      var e = entry(state.kai, state.q);
+      r = { mode: "set", kai: e.kai, q: e.q, parts: [0, 1, 2].map(function (i) { return { label: "問" + (i + 1), max: e.max[i], score: int(selfVals[i], 0, e.max[i], 0), good: "", lost: "", read: "" }; }) };
+    }
+    r.mismatch = false; r.unreadable = []; r.summary = ""; r.next = ""; r.changes = []; r.notes = []; r.reviewed = false; r.src = "self";
+    r.total = r.parts.reduce(function (a, p) { return a + p.score; }, 0); r.full = r.parts.reduce(function (a, p) { return a + p.max; }, 0);
+    commit(r, true);
+    selfStatus("記録しました（" + r.total + " / " + r.full + " 点）。");
+    $("result").scrollIntoView({ block: "start", behavior: "smooth" });
+  });
+
+  /* ---- PDF を見る（pdf.js をこのアプリの中に置いて，オフラインでも開けるようにする） ---- */
+  var BOOK = {
+    kai1: { file: "kai1.pdf", save: "熊大医数学_予想問題_第1回.pdf", name: "第1回" },
+    kai2: { file: "kai2.pdf", save: "熊大医数学_予想問題_第2回.pdf", name: "第2回" },
+    kai3: { file: "kai3.pdf", save: "熊大医数学_予想問題_第3回.pdf", name: "第3回" },
+    kai4: { file: "kai4.pdf", save: "熊大医数学_予想問題_第4回.pdf", name: "第4回" },
+    sheets: { file: "sheets.pdf", save: "熊大医数学_予想問題_解答用紙.pdf", name: "解答用紙" }
+  };
+  function marksOf(id) {
+    if (id === "sheets") {
+      var m = [];
+      for (var k = 1; k <= 3; k++) for (var q = 1; q <= 4; q++) m.push([(k - 1) * 4 + q, "第" + k + "回 第" + q + "問"]);
+      for (q = 1; q <= 4; q++) m.push([12 + q, "共通（第4回など） 第" + q + "問"]);
+      return m;
+    }
+    return [[1, "表紙（" + BOOK[id].name + "）"], [2, "問題（第1問・第2問）"], [3, "問題（第3問・第4問）"], [4, "出題予想の根拠"],
+      [5, "第1問 解答・解説"], [7, "第2問 解答・解説"], [9, "第3問 解答・解説"], [11, "第4問 解答・解説"], [13, "自己採点と復習ガイド"]];
+  }
+  function probPage(q) { return q <= 2 ? 2 : 3; }
+  function solPage(q) { return 3 + 2 * q; }
+  function sheetPage(k, q) { return k <= 3 ? (k - 1) * 4 + q : 12 + q; }
+  var V = { open: false, id: "", doc: null, n: 0, ratio: 1.4142, zoom: 1, w: 0, gap: 8, slots: [], token: 0, rendering: false, raf: 0, blob: null, opener: null, pushed: false, pending: 0 };
+  var pdfLib = null;
+  function loadPdfLib() {
+    if (!pdfLib) {
+      pdfLib = import("./pdf.min.js").then(function (m) { m.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.js", document.baseURI).href; return m; });
+      pdfLib.then(null, function () { pdfLib = null; });
+    }
+    return pdfLib;
+  }
+  function vstatus(text, isErr) { var s = $("vstatus"); s.textContent = text || ""; s.className = "vstatus" + (isErr ? " err" : ""); }
+  function scroller() { return $("vscroll"); }
+  function layout() {
+    var S = scroller(), base = Math.max(200, Math.min(S.clientWidth - 16, 900));
+    V.w = Math.round(base * V.zoom); V.gap = Math.round(8 * V.zoom);
+    var h = Math.round(V.w * V.ratio), P = $("vpages");
+    P.style.width = V.w + "px"; P.style.padding = V.gap + "px 0 " + (V.gap + 48) + "px";
+    V.slots.forEach(function (s) { s.el.style.width = V.w + "px"; s.el.style.height = h + "px"; s.el.style.marginBottom = V.gap + "px"; });
+    V.ph = h;
+  }
+  function pageTop(i) { return V.gap + i * (V.ph + V.gap); }
+  function currentPage() {
+    var S = scroller(), mid = S.scrollTop + S.clientHeight / 2;
+    return Math.max(0, Math.min(V.n - 1, Math.floor((mid - V.gap) / (V.ph + V.gap))));
+  }
+  function goPage(p) { var S = scroller(); S.scrollTop = Math.max(0, pageTop(Math.max(1, Math.min(V.n, p)) - 1) - 4); S.scrollLeft = 0; schedule(); }
+  function release(i) {
+    var s = V.slots[i]; if (!s) return;
+    var cv = s.el.querySelector("canvas"); if (cv) { drop(cv); s.el.removeChild(cv); }
+    s.key = 0;
+  }
+  function schedule() { if (V.raf) return; V.raf = requestAnimationFrame(function () { V.raf = 0; tick(); }); }
+  function tick() {
+    if (!V.open || !V.doc) return;
+    var S = scroller(), step = V.ph + V.gap;
+    var first = Math.max(0, Math.floor((S.scrollTop - V.gap) / step)), last = Math.min(V.n - 1, Math.floor((S.scrollTop + S.clientHeight) / step));
+    var cur = currentPage(), badge = $("vbadge"); badge.hidden = false; badge.textContent = (cur + 1) + " / " + V.n;
+    var sel = $("vjump"); if (document.activeElement !== sel) {
+      var val = ""; Array.prototype.forEach.call(sel.options, function (o) { if (+o.value <= cur + 1) val = o.value; }); if (val) sel.value = val;
+    }
+    var pre = V.zoom >= 2 ? 0 : 1;
+    V.slots.forEach(function (s, i) { if (s.key && (i < first - 1 - pre || i > last + 1 + pre)) release(i); });
+    if (V.rendering) return;
+    var want = [cur];
+    for (var i = first; i <= last; i++) if (want.indexOf(i) < 0) want.push(i);
+    for (var d = 1; d <= pre; d++) { if (last + d < V.n) want.push(last + d); if (first - d >= 0) want.push(first - d); }
+    for (var k = 0; k < want.length; k++) if (V.slots[want[k]].key !== V.w) { renderSlot(want[k]); return; }
+  }
+  function renderSlot(i) {
+    var slot = V.slots[i], key = V.w, tok = V.token;
+    V.rendering = true;
+    V.doc.getPage(i + 1).then(function (pg) {
+      var vp1 = pg.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, 3);
+      var s = key / vp1.width * dpr, maxPx = 8e6;
+      if (vp1.width * vp1.height * s * s > maxPx) s = Math.sqrt(maxPx / (vp1.width * vp1.height));
+      var vp = pg.getViewport({ scale: s }), cv = document.createElement("canvas");
+      cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      return pg.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise.then(function () {
+        if (tok !== V.token || key !== V.w || !V.open) { drop(cv); return; }
+        var old = slot.el.querySelector("canvas"); if (old) { drop(old); slot.el.removeChild(old); }
+        cv.setAttribute("aria-hidden", "true"); slot.el.appendChild(cv); slot.key = key;
+      }, function (err) { drop(cv); throw err; });
+    }).then(null, function () {}).then(function () { V.rendering = false; if (tok === V.token) schedule(); });
+  }
+  function setZoom(z, ax, ay) {
+    z = Math.max(1, Math.min(4, z));
+    if (Math.abs(z - V.zoom) < 0.01 || !V.doc) return;
+    var S = scroller(); if (ax == null) ax = S.clientWidth / 2; if (ay == null) ay = S.clientHeight / 2;
+    var offL = Math.max(0, (S.clientWidth - V.w) / 2), totalH = pageTop(V.n);
+    var fx = (S.scrollLeft + ax - offL) / V.w, fy = (S.scrollTop + ay) / totalH;
+    V.zoom = z; layout();
+    var offL2 = Math.max(0, (S.clientWidth - V.w) / 2);
+    S.scrollLeft = fx * V.w + offL2 - ax; S.scrollTop = fy * pageTop(V.n) - ay;
+    $("vout").disabled = V.zoom <= 1.01; $("vin").disabled = V.zoom >= 3.99;
+    schedule();
+  }
+  var ZSTEPS = [1, 1.5, 2, 3, 4];
+  $("vin").addEventListener("click", function () { for (var i = 0; i < ZSTEPS.length; i++) if (ZSTEPS[i] > V.zoom + 0.01) { setZoom(ZSTEPS[i]); return; } });
+  $("vout").addEventListener("click", function () { for (var i = ZSTEPS.length - 1; i >= 0; i--) if (ZSTEPS[i] < V.zoom - 0.01) { setZoom(ZSTEPS[i]); return; } });
+  /* 2 本指で拡大・縮小，2 回たたくと拡大と元の大きさを切り替える */
+  (function () {
+    var S = scroller(), P = $("vpages"), pin = null, tap = null, lastTap = null;
+    function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
+    S.addEventListener("touchstart", function (e) {
+      if (e.touches.length === 2 && V.doc) {
+        var a = e.touches[0], b = e.touches[1], r = S.getBoundingClientRect(), offL = Math.max(0, (S.clientWidth - V.w) / 2);
+        pin = { d0: Math.max(10, dist(a, b)), mx: (a.clientX + b.clientX) / 2 - r.left, my: (a.clientY + b.clientY) / 2 - r.top, f: 1 };
+        P.style.transformOrigin = (S.scrollLeft + pin.mx - offL) + "px " + (S.scrollTop + pin.my) + "px";
+        tap = null;
+      } else if (e.touches.length === 1) tap = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+      else tap = null;
+    }, { passive: true });
+    S.addEventListener("touchmove", function (e) {
+      if (tap && e.touches.length === 1 && Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 10) tap = null;
+      if (!pin || e.touches.length !== 2) return;
+      e.preventDefault();
+      var f = dist(e.touches[0], e.touches[1]) / pin.d0;
+      f = Math.max(1, Math.min(4, V.zoom * f)) / V.zoom; pin.f = f;
+      P.style.transform = "scale(" + f + ")";
+    }, { passive: false });
+    function endPinch() {
+      if (!pin) return; var p = pin; pin = null;
+      P.style.transform = ""; P.style.transformOrigin = "";
+      setZoom(V.zoom * p.f, p.mx, p.my);
+    }
+    S.addEventListener("touchend", function (e) {
+      if (pin) { if (e.touches.length < 2) endPinch(); return; }
+      if (!tap || e.touches.length) return;
+      var t = e.changedTouches[0], now = Date.now(), r = S.getBoundingClientRect();
+      if (now - tap.t > 300) { tap = null; return; }
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 30) {
+        e.preventDefault(); lastTap = null;
+        setZoom(V.zoom > 1.2 ? 1 : 2.5, t.clientX - r.left, t.clientY - r.top);
+      } else lastTap = { x: t.clientX, y: t.clientY, t: now };
+      tap = null;
+    });
+    S.addEventListener("touchcancel", function () { endPinch(); tap = null; });
+    S.addEventListener("dblclick", function (e) { var r = S.getBoundingClientRect(); setZoom(V.zoom > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top); });
+    S.addEventListener("scroll", schedule, { passive: true });
+    document.addEventListener("gesturestart", function (e) { if (V.open) e.preventDefault(); });
+  })();
+  function build() {
+    var P = $("vpages"); P.textContent = ""; V.slots = [];
+    for (var i = 0; i < V.n; i++) {
+      var d = el("div", "vp"); d.setAttribute("role", "img"); d.setAttribute("aria-label", (i + 1) + " ページ");
+      P.appendChild(d); V.slots.push({ el: d, key: 0 });
+    }
+    layout();
+  }
+  function openViewer(id, page) {
+    var b = BOOK[id]; if (!b) return;
+    V.opener = document.activeElement;
+    V.open = true; $("viewer").hidden = false; document.documentElement.classList.add("lock");
+    if (!V.pushed) { try { history.pushState({ viewer: 1 }, ""); V.pushed = true; } catch (e) {} }
+    var sel = $("vjump"); sel.textContent = "";
+    marksOf(id).forEach(function (m) { var o = el("option", "", m[1]); o.value = String(m[0]); sel.appendChild(o); });
+    $("vclose").focus();
+    $("vout").disabled = V.zoom <= 1.01; $("vin").disabled = V.zoom >= 3.99;
+    if (V.id === id && V.doc) { layout(); goPage(page); return; }
+    var tok = ++V.token;
+    V.id = id; V.doc = null; V.blob = null; V.n = 0; V.zoom = 1; $("vpages").textContent = ""; V.slots = []; $("vbadge").hidden = true;
+    vstatus("読み込んでいます…");
+    Promise.all([loadPdfLib(), fetch(b.file).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.blob(); })]).then(function (a) {
+      if (tok !== V.token) return null;
+      V.blob = a[1];
+      return new Response(a[1]).arrayBuffer().then(function (buf) { return a[0].getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise; });
+    }).then(function (doc) {
+      if (!doc || tok !== V.token) return;
+      V.doc = doc; V.n = doc.numPages;
+      return doc.getPage(1).then(function (pg) {
+        var vp = pg.getViewport({ scale: 1 }); V.ratio = vp.height / vp.width;
+        build(); vstatus(""); goPage(page);
+      });
+    }).then(null, function () {
+      if (tok !== V.token) return;
+      V.id = ""; vstatus("PDF を開けませんでした。オフライン用の保存が終わっていないかもしれません。ネットにつないでから，もう一度開いてください。", true);
+    });
+  }
+  function closeViewer(fromPop) {
+    if (!V.open) return;
+    V.open = false; $("viewer").hidden = true; document.documentElement.classList.remove("lock");
+    V.slots.forEach(function (s, i) { release(i); });
+    if (V.pushed && !fromPop) { V.pushed = false; try { history.back(); } catch (e) {} } else V.pushed = false;
+    if (V.opener && V.opener.focus) { try { V.opener.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  $("vclose").addEventListener("click", function () { closeViewer(false); });
+  window.addEventListener("popstate", function () { if (V.open) { V.pushed = false; closeViewer(true); } });
+  document.addEventListener("keydown", function (e) { if (V.open && e.key === "Escape") closeViewer(false); });
+  window.addEventListener("resize", function () {
+    if (!V.open || !V.doc) return;
+    var cur = currentPage(); layout(); goPage(cur + 1);
+  });
+  $("vjump").addEventListener("change", function () { goPage(+$("vjump").value); });
+  $("vshare").addEventListener("click", function () {
+    var b = BOOK[V.id]; if (!b || !V.blob) return;
+    var f = null; try { f = new File([V.blob], b.save, { type: "application/pdf" }); } catch (e) {}
+    if (f && canShareFiles([f])) { navigator.share({ files: [f] }).then(null, function () {}); return; }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(V.blob); a.download = b.save; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 2000);
+  });
+  $("seeprob").addEventListener("click", function () { openViewer("kai" + state.kai, probPage(state.q)); });
+  $("seesol").addEventListener("click", function () { openViewer("kai" + state.kai, solPage(state.q)); });
+  $("selfsol").addEventListener("click", function () { openViewer("kai" + state.kai, solPage(state.q)); });
+  $("seesheet").addEventListener("click", function () { openViewer("sheets", sheetPage(state.kai, state.q)); });
+  function pdfButtons() {
+    var box = $("pdfs"); box.textContent = "";
+    ["kai1", "kai2", "kai3", "kai4", "sheets"].forEach(function (id) {
+      var b = el("button", "ghost", BOOK[id].name); b.type = "button";
+      b.addEventListener("click", function () { openViewer(id, 1); });
+      box.appendChild(b);
+    });
+  }
+
+  /* ---- オフライン用の保存と更新（サービスワーカー） ---- */
+  var REG = null, wantReload = false, lastCheck = 0, polls = 0;
+  function appState(text, kind) { var s = $("appstate"); s.textContent = text; s.className = "appstate" + (kind ? " " + kind : ""); }
+  function ask(worker, msg) {
+    return new Promise(function (res, rej) {
+      if (!worker) { rej(new Error("no worker")); return; }
+      var ch = new MessageChannel(), t = setTimeout(function () { rej(new Error("timeout")); }, 8000);
+      ch.port1.onmessage = function (e) { clearTimeout(t); res(e.data); };
+      worker.postMessage(msg, [ch.port2]);
+    });
+  }
+  function refreshStatus() {
+    if (!REG || !REG.active) { if (REG && REG.installing) { appState("オフライン用に保存しています…"); setTimeout(refreshStatus, 1500); } return; }
+    ask(REG.active, { type: "STATUS", repair: navigator.onLine !== false }).then(function (st) {
+      if (!st) return;
+      $("ver").textContent = "版 " + st.version;
+      if (st.have >= st.total) { polls = 0; appState("オフラインでも使えます（版 " + st.version + "）", "ok"); return; }
+      if (navigator.onLine === false) { appState("オフライン用の保存が終わっていません（" + st.have + " / " + st.total + "）。ネットにつないで開き直してください。", "err"); return; }
+      appState("オフライン用に保存しています（" + st.have + " / " + st.total + "）…");
+      if (polls++ < 80) setTimeout(refreshStatus, 1500);
+    }, function () { appState("オフライン用の保存を確かめられませんでした。開き直してください。", "err"); });
+  }
+  function offer(worker) {
+    ask(worker, { type: "VERSION" }).then(function (v) { return v; }, function () { return null; }).then(function (v) {
+      var box = $("update"), ul = $("updnotes"); ul.textContent = "";
+      $("updtext").textContent = v && v.version ? "新しい版（" + v.version + "）があります" : "新しい版があります";
+      var notes = v && Array.isArray(v.notes) ? v.notes.slice(0, 6) : [];
+      notes.forEach(function (n) { ul.appendChild(el("li", "", String(n))); }); ul.hidden = !notes.length;
+      var go = $("updgo"); go.disabled = false; go.textContent = "更新する";
+      go.onclick = function () {
+        go.disabled = true; go.textContent = "更新しています…"; wantReload = true;
+        if (REG && REG.waiting) REG.waiting.postMessage({ type: "SKIP_WAITING" }); else location.reload();
+      };
+      box.hidden = false;
+    });
+  }
+  function check(manual) {
+    if (!REG) { if (manual) appState("この画面では，更新を確かめられません。", "err"); return; }
+    if (!manual && Date.now() - lastCheck < 10 * 60 * 1000) return;
+    lastCheck = Date.now();
+    var b = $("checkupd"); if (manual) { b.disabled = true; b.textContent = "確かめています…"; }
+    REG.update().then(function () {
+      if (!manual) return;
+      if (REG.installing) { appState("新しい版を保存しています…"); return; }
+      if (REG.waiting) { offer(REG.waiting); return; }
+      return ask(REG.active, { type: "STATUS", repair: true }).then(function (st) {
+        if (st && st.have >= st.total) appState("いまの版が最新です（版 " + st.version + "）。オフラインでも使えます。", "ok");
+        else refreshStatus();
+      }, function () { refreshStatus(); });
+    }, function () {
+      if (manual) appState("更新を確かめられませんでした。ネットにつながっているか確かめてください。", "err");
+    }).then(function () { if (manual) { b.disabled = false; b.textContent = "更新を確認する"; } });
+  }
+  function pwaInit() {
+    $("ver").textContent = "版 " + APPVER;
+    var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    $("installhint").hidden = standalone;
+    $("checkupd").addEventListener("click", function () { check(true); });
+    if (!("serviceWorker" in navigator)) { appState("この画面では，オフライン用に保存できません。", "err"); return; }
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (wantReload) { wantReload = false; location.reload(); return; }
+      refreshStatus();
+    });
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      REG = reg; lastCheck = Date.now();
+      if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+      reg.addEventListener("updatefound", function () {
+        var nw = reg.installing; if (!nw) return;
+        var first = !navigator.serviceWorker.controller;
+        appState(first ? "オフライン用に保存しています…" : "新しい版を保存しています…");
+        nw.addEventListener("statechange", function () {
+          if (nw.state === "installed" && navigator.serviceWorker.controller) { offer(nw); refreshStatus(); }
+          else if (nw.state === "activated") refreshStatus();
+          else if (nw.state === "redundant" && !first) refreshStatus();
+        });
+      });
+      refreshStatus();
+    }, function () { appState("オフライン用に保存できませんでした。開き直してください。", "err"); });
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(false); });
+    window.addEventListener("online", function () { check(false); refreshStatus(); });
+  }
+  
+
+  /* ---------- 起動 ---------- */
+  
+  function start() {
+    var s = loadStore(), sel = s._sel;
+    state.method = navigator.onLine === false ? "self" : "chat"; 
+    if (sel && typeof sel === "object") {
+      if (entry(sel.kai, sel.q)) { state.kai = sel.kai; state.q = sel.q; }
+      if (sel.mode === "custom" || sel.mode === "set") state.mode = sel.mode;
+      if (TIERS[sel.tier]) state.tier = sel.tier;
+      if (sel.method === "chat" || sel.method === "self") state.method = sel.method; 
+    }
+    state.result = fromStore(s._last);
+    renderMethod(); pdfButtons(); 
+    renderMode(); renderChoice();  ["answer", "key", "problem"].forEach(renderGroup); renderLog();
+    if (state.result) showResult(state.result, false);
+    pwaInit(); 
+    
+  }
+  start();
+})();
+
+</script>
+</body>
+</html>
